@@ -103,6 +103,19 @@ const tests = {
     await hide(false); await wait(300); const b = await d.facts(); say(as, b.state === 'pause' && Math.abs(a.at - b.at) < .1, 'and waits where it was', [b.state, b.at]);
     await d.tap('.big'); const back = await d.until(() => v.state === 'play', 5000); say(as, back != null && await moves(d), 'a tap, and it goes on', { after: back });
   },
+  async 'a line that turns slow'(d, as) {
+    // it was quick a moment ago: nothing may come beside the piece that is waited for, and nothing may set off that stops again at once. (Clip tall has 0.95 Mbit/s.)
+    await d.line('speed-40000'); await d.tap('.big'); await d.until(() => v.facts().here === 1, 20000); await d.p.evaluate(() => { v.stop(); FlickVideo.line.stores.forEach(s => { s.here = []; }); }); await wait(2700);
+    await d.line('speed-1500'); await d.line('lumps-200'); await d.notes(); await d.p.evaluate(() => v.play(0)); const t = await d.until(() => v.state === 'play', 9000); await wait(5000);
+    const n = await d.notes(), stops = n.filter(x => x.e === 'state' && x.state === 'wait').length - 1; say(as, t != null && t < 1500 && stops <= 0, 'it begins in good time, and runs without a stop', { after: t, stops, at: (await d.facts()).at });
+  },
+  async 'a line slower than the film'(d, as) {
+    await d.line('speed-600'); await d.line('lumps-150'); await d.p.evaluate(() => { v.stop(); FlickVideo.line.stores.forEach(s => { s.here = []; }); window.said = []; setInterval(() => { const s = v.facts().says; if (s && s !== said[said.length - 1]) said.push(s); }, 60); }); await wait(300);
+    const t0 = Date.now(), runs = []; let on = null; await d.p.evaluate(() => v.play(0));
+    while (Date.now() - t0 < 16000) { const f = await d.facts(); if (f.state === 'play') { if (on === null) on = f.at; runs[runs.length - (runs.open ? 1 : 0)] = +(f.at - on).toFixed(2); runs.open = true; } else if (runs.open) { runs.open = false; on = null; } await wait(50); }
+    const whole = runs.open ? runs.slice(0, -1) : runs; say(as, runs.length > 0 && runs.length <= 4 && whole.every(r => r > 1.2), 'a few waits that are long enough, not a stop every half a second', runs);
+    const said = await d.p.evaluate(() => window.said), percent = said.map(s => +(/(\d+)%/.exec(s) || [])[1]).filter(x => x >= 0); say(as, percent.length > 4 && percent.some(p => p > 50), 'and it says how far it is, all the while', said.slice(0, 12).join(' | '));
+  },
   async 'a quick line whose ends are told late'(d, as) {
     // the last byte of a piece is here a moment before the line says that this was all: nothing more may be waited for, and nothing that has come may lie beside the <video>
     await d.p.evaluate(() => {

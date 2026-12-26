@@ -9,6 +9,7 @@ const run = (name, cmd, args) => new Promise(done => {
   p.on('close', code => { if (code) wrong.push(name); const bad = out.split('\n').filter(l => /WRONG|Error|NOT MADE/.test(l)); console.log(`${code ? 'WRONG' : 'ok   '} ${name}, ${((Date.now() - began) / 1000).toFixed(0)} s${code ? `\n${(bad.length ? bad : out.split('\n').slice(-12)).join('\n')}` : ''}`); done(); });
 });
 const py = process.env.PYTHON || 'python3', maker = path.join(here, '../make/flick.py'), t = f => path.join(here, f);
+await run('what is fetched when, on made-up lines', 'node', [t('line.mjs')]);
 await run('made-up clips', 'bash', [t('clips.sh'), clips]);
 await run('their copies', py, [maker, clips, '--out', made]);
 await run('sound and picture together in every copy', py, [maker, 'check', made]);

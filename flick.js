@@ -32,6 +32,7 @@ export const words = {
 /* ---------- the line: what is fetched, and in which order ---------- */
 
 const LANES = 4;                                                    // requests at once, at the very most
+const IDLE = 2500;                                                  // ms without a byte: from then on what was known of the line is a guess
 const PATIENCE = [5000, 7000, 10000, 15000];                        // this long without a single byte, and a request is given up and asked again
 const PAUSES = [200, 600, 1300, 2500];                        // before asking again
 const LONG = 100;                                                   // seconds: a video longer than this isn't fetched whole, only so far ahead
@@ -41,9 +42,10 @@ const KEEP = 90e6;                                                  // bytes of 
 
 /* The pieces follow each other: the next one is asked for just so early that its first byte comes right behind the last one of the piece before. So the line is
    always full, the piece that is waited for has all of it, and a jump has next to nothing to wait behind. For that it keeps an eye on how long an answer
-   takes (reply, ms) and how fast bytes come once they do (rate, bytes a millisecond). */
+   takes (reply, ms) and how fast bytes come once they do (rate, bytes a millisecond). A line can turn slow from one video to the next, so what it was a while
+   ago counts for little: the piece that is waited for has the line to itself until its own bytes have told how fast it is now. */
 const line = {
-  running: new Set(), stores: new Map(), front: null, ahead: [], timer: 0, pulse: 0, reply: 250, rate: 500, sample: null, fetch: (url, how) => fetch(url, how),
+  running: new Set(), stores: new Map(), front: null, ahead: [], timer: 0, pulse: 0, reply: 250, rate: 500, sure: false, least: 0, lately: [], last: -1e9, fetch: (url, how) => fetch(url, how),
 
   /** The pieces that are wanted and not here, most wanted first: the one that plays gets a good lead, then the beginnings of the next ones, then the rest. */
   *wanted() {
@@ -63,11 +65,12 @@ const line = {
       for (const job of [...this.running]) if (!first.includes(job) && job.of - job.had > 12000) this.drop(job);
     }
     clearTimeout(this.timer);
+    const waits = this.awaited(), idle = now() - this.last > IDLE;
     let soonest = Infinity;
     for (const [s, n] of this.wanted()) {
       if (s.jobs.has(n)) continue;
       const left = (s.again[n] || 0) - now(), full = this.until() - now() - this.reply * 1.15;
-      if (this.running.size >= LANES) break;
+      if (this.running.size >= (waits ? 2 : LANES) || (waits && (idle || !this.sure))) break;
       if (this.running.size && full > 2) { soonest = Math.min(soonest, full); break; }
       if (left > 0) { soonest = Math.min(soonest, left); continue; }
       this.get(s, n);
@@ -75,15 +78,35 @@ const line = {
     if (soonest < Infinity) this.timer = setTimeout(() => this.sync(), clamp(soonest, 4, 60000));
     if (this.running.size && !this.pulse) this.pulse = setInterval(() => this.look(), 500);
   },
-  /** When everything that is on its way will have come, as far as can be told. */
-  until() { let t = now(); for (const j of this.running) t = Math.max(t, j.had ? 0 : j.born + this.reply) + (j.of - j.had) / this.rate; return t; },
-  /** Bytes came: how fast is the line? Counted over stretches in which they keep coming. */
-  heard(bytes) {
-    const t = now(), s = this.sample;
-    if (!s || t - s.last > 120) { this.sample = { from: t, last: t, bytes: 0 }; return; }
-    s.bytes += bytes; s.last = t;
-    if (t - s.from > 140 && s.bytes > 15000) { this.rate = clamp(this.rate * .5 + s.bytes / (t - s.from) * .5, 20, 20000); this.sample = { from: t, last: t, bytes: 0 }; }
+  /** Is the one that plays waiting for a piece that is on its way, or will it be in a moment? Then little or nothing may come beside it. */
+  awaited() {
+    const f = this.front; if (!f || !f.index) return false;
+    let n = f.focus; while (n < f.at.length && f.here[n]) n++;
+    return n < f.at.length && f.at[n] < f.at[f.focus] + 2 && f.jobs.has(n);
   },
+  /** When everything that is on its way will have come, as far as can be told. */
+  until() { const pace = this.pace(); let t = now(); for (const j of this.running) t = Math.max(t, j.had ? 0 : j.born + this.reply) + (j.of - j.had) / pace; return t; },
+  /** Is a piece in the middle of coming? Then a silence is the line's own. Before its first byte it is only the way there and back. */
+  midway(but) { for (const j of this.running) if (j !== but && j.had && j.had < j.of) return true; return false; },
+  /** Bytes came: how fast is the line? As fast as in the last half second in which something was coming. */
+  heard(bytes, job) {
+    const t = now(), gap = t - this.last, going = job.had > bytes || this.midway(job), seen = this.lately; this.last = t;
+    if (gap > (going ? 900 : IDLE)) { seen.length = 0; this.sure = false; this.least = 0; }      // it was broken, or idle: how it is now is another matter
+    this.least = Math.max(this.least, job.had / (t - job.born + 1));                 // so fast it is at the very least: the way there and back is in this
+    if (gap > (going ? 900 : 120)) return;
+    seen.push([gap, bytes]); let ms = 0, all = 0; for (const [a, b] of seen) { ms += a; all += b; }
+    while (seen.length > 1 && ms - seen[0][0] > 500) { const [a, b] = seen.shift(); ms -= a; all -= b; }
+    if (ms > 60 || all > 60000) { this.rate = clamp(all / Math.max(ms, 60), 20, 20000); this.sure = true; }
+  },
+  /** The longest silence lately while something was coming, ms: some lines bring everything in lumps. */
+  silence() { let most = 0; for (const [ms] of this.lately) if (ms > 120) most = Math.max(most, ms); return Math.min(most, 500); },
+  /** How fast it is at this moment: a silence counts as soon as it is one. */
+  pace() {
+    const quiet = now() - this.last; if (quiet < 120 || !this.midway()) return this.rate;
+    let ms = quiet, all = 0; for (const [a, b] of this.lately) { ms += a; all += b; } return clamp(all / ms, 8, this.rate);
+  },
+  /** The same, for a promise: after an idle spell half of what it was, and before its first bytes have told, only what is certain. */
+  careful() { return .85 * (now() - this.last > IDLE ? this.rate / 2 : this.sure ? this.pace() : this.least); },
   look() {                                                          // a line that has gone quiet is asked again
     if (!this.running.size) { clearInterval(this.pulse); this.pulse = 0; return; }
     for (const job of [...this.running]) if (now() - job.last > PATIENCE[Math.min(PATIENCE.length - 1, job.store.tries[job.n] || 0)]) { job.quiet = true; job.stop.abort(); }
@@ -101,7 +124,7 @@ const line = {
         for (const reader = r.body.getReader(); ;) {
           const { done, value } = await reader.read();
           if (done || job.dropped) break;
-          job.parts.push(value); job.had += value.length; job.last = now(); this.heard(value.length);
+          job.parts.push(value); job.had += value.length; job.last = now(); this.heard(value.length, job);
           store.tell('part', n); if (this.running.size < LANES) this.sync();
         }
       } else { const all = new Uint8Array(await r.arrayBuffer()); job.parts.push(all); job.had = all.length; }
@@ -194,6 +217,17 @@ class Store {
     for (const p of job.parts) { if (at + p.length > from) { const cut = p.subarray(Math.max(0, from - at)); got.push(cut); size += cut.length; } at += p.length; }
     return joined(got, size);
   }
+  /** What a run from t on still lacks, in bytes, and what of it is here: a few seconds without a stop, as fast as the line is now. `hand` seconds are always enough, `least` it has to have. */
+  lacks(t, hand, least = 0) {
+    const f = this.piece(t), pace = line.careful(), spare = pace * line.silence(); let miss = 0, most = 0, near = 0, have = 0, on = true, first = 0;
+    for (let n = f; n < this.at.length && this.at[n] < t + 4; n++) {
+      const all = this.index.pieces.bytes[n], here = this.had(n) * all, up = to => all * clamp((to - this.at[n]) / (this.ends(n) - this.at[n]), 0, 1);
+      first += Math.max(n === f && !here ? 1 : 0, up(t + least) - here);               // the picture of that place itself
+      miss += all - here; near += Math.max(0, up(t + hand) - here); if (miss) most = Math.max(most, miss + spare - (this.ends(n) - t) * 1000 * pace);
+      if (on) have += here; on &&= here === all;
+    }
+    return { lack: Math.max(first, Math.min(most, near)), have };
+  }
   had(n) { return this.here[n] ? 1 : this.jobs.has(n) ? this.jobs.get(n).had / this.jobs.get(n).of : 0; }
   bytes() { let sum = 0; this.at.forEach((_, n) => { sum += this.here[n] ? this.here[n].length : this.jobs.has(n) ? this.jobs.get(n).had : 0; }); return sum; }
   whole() { return this.at.every((_, n) => this.here[n]); }
@@ -206,7 +240,8 @@ const until = (ranges, t) => { for (let i = 0; i < ranges.length; i++) if (range
 const holds = (ranges, a, b) => { for (let i = 0; i < ranges.length; i++) if (ranges.start(i) <= a + .06 && ranges.end(i) >= b - .06) return true; return false; };
 
 class Feed {
-  kind = 'pieces'; fed = new Set(); half = null; t = 0; dead = false; buffer = null; begun = false;
+  kind = 'pieces'; fed = new Set(); half = null; t = 0; dead = false; buffer = null; begun = false; held = false;
+  runs = () => null;                                                // where it is running, and how many seconds in hand are enough; null while it isn't meant to run
   constructor(video, store, tell) {
     this.video = video; this.store = store; this.tell = tell;
     this.source = new Pieces();
@@ -241,6 +276,13 @@ class Feed {
       return false;
     }
   }
+  /** Is it better to wait? On a line that can't keep up, one wait that is long enough is kinder than a stop every half a second. */
+  holds() {
+    const [t, hand] = this.runs() || [], v = this.video, ahead = t == null ? 1 : until(v.buffered, t) - t; if (ahead > .15) return false;
+    return this.store.lacks(t, hand, this.least(t, ahead)).lack > 0;
+  }
+  /** A jump that lands on its one picture with nothing behind it leaves Safari saying "playing" and standing there for a second: a little more goes with it. */
+  least(t, ahead = 0) { const v = this.video; return ahead < .03 && (t > .2 || v.seeking || v.currentTime > .2) ? .3 : 0; }
   /** Hands over whatever should go next. Called whenever something has come, or something else is wanted. */
   pump() {
     const { buffer: b, source, store } = this;
@@ -248,6 +290,7 @@ class Feed {
     if (source.readyState === 'closed') return this.fail('the phone closed it');
     if (!this.begun) { this.begun = true; this.add(store.open); return; }
     if (this.full && now() - this.full < 1000) return;
+    if (this.held = this.holds()) return;
     const f = store.piece(this.t), last = store.at.length - 1, near = n => !store.long || (store.at[n] < this.t + AHEAD && store.at[n] > this.t - BEHIND);
     let next = f; while (next <= last && this.fed.has(next)) next++;                 // the first one ahead that it hasn't been given
     if (this.half) {
@@ -617,16 +660,20 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     if (can) {
       line.front = this._store; this._store.used = now();
       const feed = this._feed = new Feed(v, this._store, (what, more) => { if (this._feed === feed) this._trouble(what, more); });
+      feed.runs = () => this._wish && !this._drag && !this._over ? [this._aim ? this._aim.t : v.currentTime, this._enough()] : null;
       this._store.ready().then(s => { if (this._feed === feed) { this._know(); this._strips(); feed.want(this._drag ? this._drag.t : this._aim ? this._aim.t : this._t, true); } }, () => {});
     } else if (plain) { if (line.front) line.front = null; this._feed = new Plain(v, plain); }
     else { this._bad = 'gone'; this._note('fault', { what: 'nothing to play' }); return; }
     this._aimAt(t, moment);
     if (!this._beating) this._beating = setInterval(() => this._beat(), 100);
   }
+  /** Seconds in hand that are always enough to set off: few where that piece was here before anybody asked, more where it has just stood still. */
+  _enough() { const a = this._aim; return (a && a.stall) || (this._stood && now() - this._stood.over < 8000) ? 2 : a && a.ready ? .6 : 1.2; }
+  _memory(t) { const s = this._store; return !!s && !!s.index && !!s.here[s.piece(t)]; }
   /** Something to see at once, the piece asked for first, and the <video> told where to go. */
   _aimAt(t, moment = null) {
     const v = film.video, here = this._feed.has(t, .1);
-    this._aim = { t, moment, since: now(), here, first: !v.readyState }; this._t = t; this._moved = now(); this._lastTime = -1; this._nudged = this._turns = 0;
+    this._aim = { t, moment, since: now(), here, first: !v.readyState, ready: this._memory(t) }; this._t = t; this._moved = now(); this._lastTime = -1; this._nudged = this._turns = 0;
     if (!here && !(this._aim.first && t < .2)) this._still(t); else if (here) this._soften(this._aim);
     this._feed.want(t, true);
     if (!v.readyState) this._later_t = t; else if (v.seeking || Math.abs(v.currentTime - t) > .004) v.currentTime = t; else this._aim.sought = now();
@@ -659,9 +706,9 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   _landed() {
     const a = this._aim, c = this._clock;
     this._aim = null; this._still(null); this._moved = now(); this._turns = 0; this._faults = Math.max(0, this._faults - 1);
-    if (c && !a.stall) { this._note(c.what === 'start' ? 'began' : 'jumped', { took: Math.round(now() - c.since), to: +a.t.toFixed(2), here: a.here, kind: this._feed.kind }); this._clock = null; }
+    if (c && !a.stall) { this._note(c.what === 'start' ? 'began' : 'jumped', { took: Math.round(now() - c.since), to: +a.t.toFixed(2), here: a.here, kind: this._feed.kind, kbit: Math.round(line.rate * 8) }); this._clock = null; }
     if (a.stall) this._stood = { since: a.since, over: now() };
-    if (a.stall) this._note('went on', { after: Math.round(now() - a.since), at: +a.t.toFixed(2) });
+    if (a.stall) this._note('went on', { after: Math.round(now() - a.since), at: +a.t.toFixed(2), kbit: Math.round(line.rate * 8) });
     this._paint(); this._raf || this._tick();
   }
   _tapPause() { this.pause(); this._pulse.innerHTML = icon('pause'); this._pulse.classList.remove('on'); void this._pulse.offsetWidth; this._pulse.classList.add('on'); }
@@ -722,6 +769,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   _beat() {
     const v = film.video, f = this._feed;
     if (film.owner !== this || !f) return;
+    if (f.held) f.pump();
     const t = v.currentTime;
     if (Math.abs(t - this._lastTime) > .001) { this._lastTime = t; this._moved = now(); if (this._aim && this._aim.stall && !v.seeking && v.readyState > 2 && t > this._aim.t + .12) this._landed(); }
     if (this._aim && !this._aim.stall && !this._drag && !v.seeking && v.readyState >= 2) {     // the picture itself says when it is there (_shown). Where it can't, or it was there already:
@@ -946,17 +994,16 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     const s = this._store;
     if (!this._feed || this._feed.kind !== 'pieces') return null;
     if (!s.index) return 0;
-    const t = a.stall ? Math.min(until(film.video.buffered, a.t) + .07, s.index.seconds - .01) : a.t, n = s.piece(t), need = clamp((t - s.at[n]) / (s.ends(n) - s.at[n]) + .4, .4, 1);
-    a.most = Math.max(a.most || 0, Math.min(99, Math.round(100 * s.had(n) / need)));
-    return a.most;
+    const t = a.stall ? Math.min(until(film.video.buffered, a.t) + .07, s.index.seconds - .01) : a.t, { lack, have } = s.lacks(t, this._wish ? this._enough() : 0, this._wish ? this._feed.least(t) : 0);
+    return a.most = Math.max(a.most || 0, Math.min(99, Math.round(100 * have / (have + lack))));
   }
   _say(name, detail) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })); }
   /** What a page may want to write down: how long things took, and what went wrong. */
   _note(what, detail) { this._say('flick-note', { what, ...detail }); }
 }
 
+Object.assign(FlickVideo, { line, Store });                        // for tests
 if (HERE) {
-  FlickVideo.line = line;                                          // for tests
   if (!customElements.get('flick-video')) customElements.define('flick-video', FlickVideo);
   addEventListener('online', () => line.hurry());
   document.addEventListener('visibilitychange', () => {

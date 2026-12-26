@@ -5,6 +5,7 @@
 // Any address can be asked for over a poor line by putting the line in front of it: /line-4000-250/clips/tall/index.json comes at 4000 kbit/s with a quarter of a
 // second before each answer, everything on that line sharing the one pipe, as on a real one. /line-4000-250-NAME/… is a line of its own (one for each phone or
 // test). A line can be cut and mended: POST /line-4000-250-NAME/!cut (nothing answers and nothing more arrives), !mend, !refuse (answers 503), !lose (hangs up).
+// It can change while it is used, too: !speed-1500 (kbit/s from now on), !lumps-200 (whatever comes, comes in lumps, so many ms apart; !lumps-0 is smooth again).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,14 +18,17 @@ const lines = new Map();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 class Line {                                                        // one pipe: what is sent on it takes turns, a kilobyte or so at a time
-  constructor(kbit, ms) { this.rate = kbit * 125; this.ms = ms; this.free = 0; this.state = 'mend'; this.waiting = []; }
+  constructor(kbit, ms) { this.rate = kbit * 125; this.ms = ms; this.free = 0; this.lumps = 0; this.state = 'mend'; this.waiting = []; }
   async room(bytes) {                                               // resolves when these bytes would have arrived at the other end
     while (this.state === 'cut') await new Promise(r => this.waiting.push(r));
     const now = performance.now(), start = Math.max(now, this.free);
     this.free = start + bytes / this.rate * 1000;
     if (this.free - now > 2) await wait(this.free - now);
   }
-  set(state) { this.state = state; if (state !== 'cut') this.waiting.splice(0).forEach(r => r()); }
+  set(state) {
+    const [, what, n] = /^(speed|lumps)-(\d+)$/.exec(state) || []; if (what) { if (what === 'speed') { this.rate = n * 125; this.free = Math.min(this.free, performance.now()); } else this.lumps = +n; return; }
+    this.state = state; if (state !== 'cut') this.waiting.splice(0).forEach(r => r());
+  }
 }
 const lineOf = name => {
   if (!lines.has(name)) { const [, kbit, ms] = name.split('-'); lines.set(name, new Line(+kbit || 4000, +ms || 0)); }
@@ -66,14 +70,17 @@ const server = http.createServer(async (q, a) => {
   if (r && (r[1] || r[2])) { [from, to] = r[1] ? [+r[1], Math.min(to, r[2] ? +r[2] : to)] : [Math.max(0, stat.size - r[2]), to]; if (from > to) return say(416); code = 206; heads['Content-Range'] = `bytes ${from}-${to}/${stat.size}`; }
   a.writeHead(code, { ...heads, 'Accept-Ranges': 'bytes', 'Content-Type': KINDS[path.extname(file).slice(1)] || 'application/octet-stream', 'Content-Length': to - from + 1 });
   if (q.method === 'HEAD' || from > to) return a.end();
+  const held = []; let due = null;                                  // what has come over a line that hands things over in lumps
   const body = fs.createReadStream(file, { start: from, end: to, highWaterMark: line ? 4096 : 65536 });
   try {
     for await (const part of body) {
       if (gone) break;
       if (line) { await line.room(part.length); if (line.state === 'lose') return q.socket.destroy(); }
+      if (line && line.lumps) { held.push(part); due ||= wait(line.lumps - performance.now() % line.lumps).then(() => { due = null; for (const p of held.splice(0)) a.write(p); }); continue; }
       if (!a.write(part)) await Promise.race([over, new Promise(r => a.once('drain', r))]);
     }
   } catch { q.socket.destroy(); }
+  if (due) await due;
   a.end();
 });
 server.keepAliveTimeout = 60000;

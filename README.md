@@ -100,7 +100,7 @@ Events on the element, which bubble:
 | `flick-here` | `{ here, bytes, of }`: how much of it has come, 0 to 1 |
 | `flick-moment` | `{ moment }`: which one it is at |
 | `flick-end` | it is over. It stands on its last picture; play the next one from here if you like |
-| `flick-note` | `{ what, … }`: `began` and `jumped` with how long they `took` in ms and whether it was `here`, `dragged`, `went on` after a stall, and every `fault`. Worth sending home from the first visitors |
+| `flick-note` | `{ what, … }`: `began` and `jumped` with how long they `took` in ms and whether it was `here`, `dragged`, `went on` after a stall, and every `fault`. `kbit` is how fast the line was. Worth sending home from the first visitors |
 
 ### Its looks
 
@@ -136,6 +136,7 @@ A `<video>` with an address decides by itself what to fetch, in large requests, 
 - A piece is written in quarters, because Chrome shows nothing of a part until all of it is there.
 - No b-pictures. They save 2 to 8 percent, and bring a shift between sound and picture that players undo differently.
 - Sound that is fine goes in untouched. Each bit of it goes with the piece it ends in, so every piece can be played from its first moment.
+- It measures the line all the while, because one that was quick a minute ago can be slow now: the piece that is waited for has the line to itself until its own bytes have told how fast it is. On a line slower than the film it waits once, until a few seconds will run without a stop, and the percent says how far that is. (Before that it set off with a crumb in hand and stopped twelve times in eight seconds.)
 - Where pieces can't be had (an iPhone before iOS 17.1, no index, trouble twice), it plays the ordinary file and looks the same.
 - Every 100 ms it looks whether the video moves. One that stands still with everything there is nudged, then sent there again, then rebuilt, then given the ordinary file.
 
@@ -144,13 +145,14 @@ A `<video>` with an address decides by itself what to fetch, in large requests, 
 ```sh
 npm i --no-save playwright-core && npx playwright-core install webkit chromium      # once
 node test/all.mjs                         # makes ten made-up clips, their copies, and runs everything (about 2 minutes)
+node test/line.mjs                        # what is fetched when, on twenty-two kinds of lines: no browser, a few seconds. Give it another flick.js as well, and it shows both side by side
 node test/rough.cjs iphone cut            # one device, only the tests with that word
 bash test/react.sh                        # the React example: its types, and played in both engines
 ```
 
 (On a computer that is busy with something else the timings come out wrong. Run `node test/times.cjs` again when it is quiet.)
 
-`test/serve.mjs` is a server with poor lines: put `/line-4000-250/` before an address and it comes at 4000 kbit/s, a quarter of a second late. Lines can be cut and mended while something plays.
+`test/serve.mjs` is a server with poor lines: put `/line-4000-250/` before an address and it comes at 4000 kbit/s, a quarter of a second late. Lines can be cut and mended while something plays, and turn slow, or bring everything in lumps.
 
 [`try/`](try/index.html) is a page for a real phone: `node test/serve.mjs --port 8536 --host YOUR_IP --at /=. --at /clips=DIR --log log.jsonl`, with `DIR` full of copies and a `list.json` of `[{ "name", "label", "moments" }]`. It has a switch for the line and writes how long everything took into the log.
 
