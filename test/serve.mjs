@@ -43,8 +43,8 @@ const server = http.createServer(async (q, a) => {
   if (m) { line = lineOf(m[1]); url = m[2]; if (url.startsWith('/!') && q.method === 'POST') { line.set(url.slice(2)); return say(200, 'ok'); } }
   if (url === '/log' && q.method === 'POST' && said.log) {          // what a phone says about how it went, a line of JSON each
     let body = ''; for await (const c of q) { body += c; if (body.length > 2e5) return q.destroy(); }
-    const at = new Date().toISOString(), from = q.socket.remoteAddress;
-    try { fs.appendFileSync(said.log, [].concat(JSON.parse(body)).map(x => JSON.stringify({ at, from, ...x }) + '\n').join('')); } catch { return say(400); }
+    const when = new Date().toISOString(), from = q.socket.remoteAddress;
+    try { fs.appendFileSync(said.log, [].concat(JSON.parse(body)).map(x => JSON.stringify({ when, from, ...x }) + '\n').join('')); } catch { return say(400); }
     return say(200, 'ok');
   }
   if (url === '/counts') return say(200, JSON.stringify(counts));
