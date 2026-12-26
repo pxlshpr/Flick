@@ -34,7 +34,7 @@ This needs `ffmpeg` and Python 3.9, nothing else. It makes `public/videos/birthd
 | `first.jpg` | the picture it opens with |
 | `plain.mp4` | the ordinary file, for a phone that cannot take pieces |
 
-`python3 make/flick.py --help` has the options. `--no-plain` leaves out the ordinary file, for a site that has the original: give the player that as `plain`. `flick.py check DIR` looks again at what was made. From Python:
+`python3 make/flick.py --help` has the options. A video larger than 720 across is made smaller (`--side 1080` keeps more); for a large one `--keys 0.25` gives twice as many whole pictures, so that it still follows a finger. `--no-plain` leaves out the ordinary file, for a site that has the original: give the player that as `plain`. `flick.py check DIR` looks again at what was made. From Python:
 
 ```python
 import sys; sys.path.insert(0, '/path/to/Flick/make')
@@ -63,6 +63,7 @@ player.video = {
   index: 'https://media.example.com/birthday/index.json',
   moments: [{ at: 14, label: 'the candles' }, { at: 21.5, to: 24, label: 'a kiss' }],
   label: 'Birthday',                                     // what a screen reader calls it
+  start: 'the candles',                                  // where it begins when nobody says otherwise: one of the moments (with its run-up), or a second
   // all of these can be left out; those that are known make it look right before the index has come
   first: '…/first.jpg', width: 464, height: 832, seconds: 31, plain: '…/original.mp4',
 };
@@ -76,16 +77,18 @@ In React or Next: copy `flick.js`, `flick.d.ts` and [`examples/Flick.tsx`](examp
 
 | | |
 |---|---|
-| `play(at?)` | plays, from a second if one is given. The first time inside a tap, or the phone won't let it make a sound |
+| `play(at?)` | plays, from a second if one is given; the first time from `start`. The very first one inside a tap, or the phone won't let it make a sound |
 | `jump(at, { stay })` | goes there and plays on; with `stay` it stays still if it was paused |
-| `go(moment)` | goes to one of the moments (it, or its label), a second before it (`run-up="1.4"` changes that) |
+| `go(moment)` | goes to one of the moments (it, one just like it, or its label), a second before it (`run-up="1.4"` changes that) |
 | `pause()`, `toggle()` | |
 | `stop()` | back to how it was before it was ever played; lets go of the video. For one that goes out of sight |
-| `ahead(pieces = 2, from = 0)` | fetches the beginning (or what is at a second) before anybody asks, once the one that plays has a good lead |
+| `ahead(pieces = 2, from?)` | fetches what it will begin with (or what is at a second) before anybody asks, once the one that plays has a good lead |
 | `FlickVideo.ahead(video, pieces, from)` | the same for a video that has no player yet |
 | `state`, `at`, `seconds`, `facts()` | how it stands. `state` is `rest`, `play`, `pause`, `wait`, `drag`, `end` or `trouble` |
 
-By itself it fetches the first second when it comes into view (`preload="none"`: not), and all of the video once it plays; of one longer than 100 seconds only what lies around where it is.
+With `start` it rests at that place: the line on the strip stands there, the button of the moment is lit, and what is fetched ahead is that part. The big button, `play()` and a tap on the picture all begin there; "again" at the end begins at the beginning. (Give the picture of that place as `first`, if you have it.)
+
+By itself it fetches the first second it will need when it comes into view (`preload="none"`: not), and all of the video once it plays; of one longer than 100 seconds only what lies around where it is.
 
 ### What it tells
 
@@ -144,6 +147,10 @@ node test/all.mjs                         # makes ten made-up clips, their copie
 node test/rough.cjs iphone cut            # one device, only the tests with that word
 ```
 
+(On a computer that is busy with something else the timings come out wrong. Run `node test/times.cjs` again when it is quiet.)
+
 `test/serve.mjs` is a server with poor lines: put `/line-4000-250/` before an address and it comes at 4000 kbit/s, a quarter of a second late. Lines can be cut and mended while something plays.
 
 [`try/`](try/index.html) is a page for a real phone: `node test/serve.mjs --port 8536 --host YOUR_IP --at /=. --at /clips=DIR --log log.jsonl`, with `DIR` full of copies and a `list.json` of `[{ "name", "label", "moments" }]`. It has a switch for the line and writes how long everything took into the log.
+
+[`demo/`](demo/index.html) is a page to show it off, made to be recorded on a phone: the light of the picture on the whole page, every touch seen as a white dot, a button that makes the line slow. `python3 demo/films.py DIR` fetches four sets of free clips and makes their copies; then `node test/serve.mjs --port 8536 --host YOUR_IP --at /=. --at /demo/clips=DIR/made`, and `/demo/` on the phone. On an iPhone, Share › Add to Home Screen opens it without the browser's bars. `?touches=off` hides the dots.

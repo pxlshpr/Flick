@@ -11,6 +11,7 @@
   --no-plain       leave out plain.mp4, the ordinary file: for a site that gives the player the original instead
   --no-first       leave out first.jpg, the picture it opens with
   --strip 0        how many little pictures the strip has (0: as many as suit its length)
+  --keys 0.5       seconds between whole pictures: 0.25 follows a finger more smoothly in a large video, and is larger
   --again          make it even when nothing has changed
   --gentle         in the background, giving way to everything else on this machine
   --json           say what was made as lines of JSON
@@ -112,7 +113,7 @@ def sound_is_fine(src, about):
 
 # ---------- one pass through ffmpeg: a clean copy, whole pictures where the pieces will begin ----------
 
-def copy(src, about, out, side, crf, gentle):
+def copy(src, about, out, side, crf, gentle, keys=KEYS):
     w, h = about['w'], about['h']
     scale = min(1.0, side / min(w, h))
     w, h = (max(2, int(round(x * scale / 2)) * 2) for x in (w, h))
@@ -132,7 +133,7 @@ def copy(src, about, out, side, crf, gentle):
         cmd += ['-map', f'0:{about["a_index"]}']
     cmd += ['-map_metadata', '-1', '-map_metadata:s', '-1', '-map_chapters', '-1', '-vf', ','.join(pictures), '-fps_mode', 'passthrough',
             '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-maxrate', f'{rate}k', '-bufsize', f'{rate}k', '-profile:v', 'high', '-bf', '0',
-            '-force_key_frames', f'expr:gte(t,n_forced*{KEYS})', '-x264-params', 'scenecut=0:keyint=infinite:open-gop=0',
+            '-force_key_frames', f'expr:gte(t,n_forced*{keys})', '-x264-params', 'scenecut=0:keyint=infinite:open-gop=0',
             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-video_track_timescale', '90000']
     if gentle:
         cmd += ['-threads', '2']
@@ -448,11 +449,14 @@ def whole(out, about):
         return False
 
 
-def make(src, out, side=720, crf=25, plain=True, first=True, strip=0, again=False, gentle=False):
+def make(src, out, side=720, crf=25, plain=True, first=True, strip=0, again=False, gentle=False, keys=KEYS):
     """The playing copy of one video, in the folder out. Does nothing when it is there already. Gives back its index; ['new'] says whether it was made now."""
     if not os.path.isfile(src):
         raise Trouble('there is no such file')
-    key = key_of(src, dict(side=side, crf=crf, plain=plain, first=first, strip=strip))
+    how = dict(side=side, crf=crf, plain=plain, first=first, strip=strip)
+    if keys != KEYS:                                                      # said only when it is another, so that what was made before stays as it is
+        how['keys'] = keys
+    key = key_of(src, how)
     was = made(out)
     if was and not again and was.get('key') == key and whole(out, was):
         return dict(was, new=False)
@@ -462,7 +466,7 @@ def make(src, out, side=720, crf=25, plain=True, first=True, strip=0, again=Fals
     try:
         about = look(src)
         clean = os.path.join(tmp, 'plain.mp4')
-        copy(src, about, clean, side, crf, gentle)
+        copy(src, about, clean, side, crf, gentle, keys)
         index = dict(flick=FORMAT, key=key, **cut(clean, tmp, key))
         pictures(clean, tmp, index, strip, first, gentle)
         if plain:
@@ -553,6 +557,7 @@ def main(args=None):
     p.add_argument('--side', type=int, default=720)
     p.add_argument('--crf', type=int, default=25)
     p.add_argument('--strip', type=int, default=0)
+    p.add_argument('--keys', type=float, default=KEYS)
     for flag in ('no-plain', 'no-first', 'again', 'gentle', 'json'):
         p.add_argument('--' + flag, action='store_true')
     o = p.parse_args(args)
@@ -568,7 +573,7 @@ def main(args=None):
     failed = 0
     for k, (f, name) in enumerate(zip(todo, names), 1):
         try:
-            got = make(f, os.path.join(o.out, name), side=o.side, crf=o.crf, plain=not o.no_plain, first=not o.no_first, strip=o.strip, again=o.again, gentle=o.gentle)
+            got = make(f, os.path.join(o.out, name), side=o.side, crf=o.crf, plain=not o.no_plain, first=not o.no_first, strip=o.strip, again=o.again, gentle=o.gentle, keys=o.keys)
             size = sum(got['pieces']['bytes'])
             line = dict(name=name, new=got['new'], seconds=got['seconds'], w=got['w'], h=got['h'], pieces=len(got['pieces']['at']), bytes=size, done=k, of=len(todo))
             words = f'{name}: {"made" if got["new"] else "there already"}, {got["seconds"]:.1f} s, {got["w"]}x{got["h"]}, {len(got["pieces"]["at"])} pieces, {size / 1e6:.1f} MB ({size * 8 / 1e6 / got["seconds"]:.2f} Mbit/s)'

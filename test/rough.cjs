@@ -85,6 +85,16 @@ const tests = {
     const soft = await d.p.evaluate(() => soft.splice(0)), turns = soft.slice(1).filter((x, i) => x !== soft[i]).length; say(as, soft.reduce((a, b) => a + b, 0) / soft.length > .8 && turns < 4, 'the soft pictures follow the finger, without a flicker', { share: +(soft.reduce((a, b) => a + b, 0) / soft.length).toFixed(2), turns });
     await wait(700); const n = await d.shows(), f = await d.facts(), on = await d.p.evaluate(() => soft.at(-1)); say(as, on === 0 && Math.abs(n / FPS - f.at) < .05, 'and the real one is there when it rests', { picture: +(n / FPS).toFixed(2), at: +f.at.toFixed(2) }); await d.p.mouse.up();
   },
+  async 'a computer that is so busy that every jump takes two seconds'(d, as) {
+    await d.tap('.big'); await d.until(() => v.facts().here === 1, 40000); await d.notes();
+    await d.p.evaluate(() => {                                       // and one that is told to go somewhere else meanwhile begins again. As a real one it says at once where it is going
+      const x = v.shadowRoot.querySelector('video'), P = HTMLMediaElement.prototype, real = Object.getOwnPropertyDescriptor(P, 'currentTime'), of = n => Object.getOwnPropertyDescriptor(P, n).get; let t, going = null; window.asked = 0;
+      Object.defineProperty(x, 'currentTime', { get() { return going ?? real.get.call(x); }, set(to) { asked++; going = to; P.pause.call(x); clearTimeout(t); t = setTimeout(() => { going = null; real.set.call(x, to); P.play.call(x); }, 2100); }, configurable: true });
+      Object.defineProperty(x, 'seeking', { get() { return going != null || of('seeking').call(x); }, configurable: true }); Object.defineProperty(x, 'readyState', { get() { return going != null ? 1 : of('readyState').call(x); }, configurable: true }); x.play = () => going != null ? Promise.resolve() : P.play.call(x);
+    });
+    await d.p.evaluate(() => v.jump(12)); const back = await d.until(() => v.state === 'play' && v.facts().at > 12, 9000), n = await d.p.evaluate(() => asked); await wait(300); const r = await right(d);
+    say(as, back != null && r.ok && n < 4, 'it gets there, instead of beginning again and again', { after: back, asked: n, ...r }); say(as, !(await never(d)), 'and was never silent about it');
+  },
   async 'going away and coming back'(d, as) {
     const hide = on => d.p.evaluate(on => { Object.defineProperty(document, 'hidden', { value: on, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, on);
     await d.tap('.big'); await d.until(() => v.state === 'play'); await wait(700); await hide(true); await wait(100); const a = await d.facts(); say(as, a.paused, 'it stops while nobody is looking', a.state);

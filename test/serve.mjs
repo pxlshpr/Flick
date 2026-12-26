@@ -12,7 +12,7 @@ import path from 'node:path';
 const args = process.argv.slice(2), said = {}, roots = [];
 for (let i = 0; i < args.length; i += 2) args[i] === '--at' ? roots.push(args[i + 1].split('=')) : said[args[i].slice(2)] = args[i + 1];
 roots.sort((a, b) => b[0].length - a[0].length);
-const KINDS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', cjs: 'text/javascript', css: 'text/css; charset=utf-8', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', mp4: 'video/mp4', m4s: 'video/mp4', woff2: 'font/woff2', md: 'text/plain; charset=utf-8', ts: 'text/plain; charset=utf-8' };
+const KINDS = { webmanifest: 'application/manifest+json', html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', cjs: 'text/javascript', css: 'text/css; charset=utf-8', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', mp4: 'video/mp4', m4s: 'video/mp4', woff2: 'font/woff2', md: 'text/plain; charset=utf-8', ts: 'text/plain; charset=utf-8' };
 const lines = new Map();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -51,8 +51,8 @@ const server = http.createServer(async (q, a) => {
   if (q.method !== 'GET' && q.method !== 'HEAD') return say(405);
   const root = roots.find(([at]) => url === at || url.startsWith(at === '/' ? '/' : at + '/'));
   if (!root) return say(404);
-  let file = path.join(path.resolve(root[1]), path.normalize('/' + url.slice(root[0].length)));
-  let stat; try { stat = fs.statSync(file); if (stat.isDirectory()) { file = path.join(file, 'index.html'); stat = fs.statSync(file); } } catch { return say(404, 'not here'); }
+  let file = url === root[0] ? path.resolve(root[1]) : path.join(path.resolve(root[1]), path.normalize('/' + url.slice(root[0].length)));        // --at can name one file as well
+  let stat; try { stat = fs.statSync(file); if (stat.isDirectory() && !url.endsWith('/')) return say(301, '', { Location: (m ? '/' + m[1] : '') + url + '/' }); if (stat.isDirectory()) { file = path.join(file, 'index.html'); stat = fs.statSync(file); } } catch { return say(404, 'not here'); }
   if (/\/\.[^/]/.test(file.slice(path.resolve(root[1]).length))) return say(404);
   counts[url] = (counts[url] || 0) + 1;
   if (line) {

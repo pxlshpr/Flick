@@ -318,9 +318,9 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const LOOKS = `
-:host { --ground: var(--flick-ground, #fff); --ink: var(--flick-ink, #1d1d20); --soft: var(--flick-soft, #66666c); --line: var(--flick-line, #dcdce0); --accent: var(--flick-accent, #e5476d); --on: var(--flick-on-accent, #fff);
-  --h: var(--flick-strip-height, 58px); --wide: var(--flick-strip-width, 680px); --gutter: var(--flick-gutter, 0px); --gap: var(--flick-gap, 10px); --round: var(--flick-radius, 0px);
-  display: block; position: relative; color: var(--ink); font: 500 15px/1.2 var(--flick-font, system-ui, -apple-system, sans-serif); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+:host { --_ground: var(--flick-ground, #fff); --_ink: var(--flick-ink, #1d1d20); --_soft: var(--flick-soft, #66666c); --_line: var(--flick-line, #dcdce0); --_accent: var(--flick-accent, #e5476d); --_on: var(--flick-on-accent, #fff);
+  --_h: var(--flick-strip-height, 58px); --_wide: var(--flick-strip-width, 680px); --_gutter: var(--flick-gutter, 0px); --_gap: var(--flick-gap, 10px); --_round: var(--flick-radius, 0px);
+  display: block; position: relative; color: var(--_ink); font: 500 15px/1.2 var(--flick-font, system-ui, -apple-system, sans-serif); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 :host([hidden]) { display: none }
 :host([fill]) { display: flex; flex-direction: column; width: 100%; height: 100% }
 * { box-sizing: border-box }
@@ -328,15 +328,15 @@ button { font: inherit; color: inherit; background: none; border: 0; margin: 0; 
 svg { display: block; width: 24px; height: 24px }
 [hidden] { display: none !important }
 :focus { outline: 0 }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--_accent); outline-offset: 2px }
 .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 
 /* the picture: exactly its own shape, in whatever box it is given, from before it starts */
 .stage { position: relative; display: grid; place-items: center; min-height: 0 }
 :host([fill]) .stage { flex: 1 1 0; container-type: size }
-.frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: var(--r, .5625); max-height: var(--flick-max-height, none); border-radius: var(--round); background-color: var(--flick-empty, #ececef); cursor: pointer; touch-action: manipulation }
-:host(:not([fill])) .frame { width: min(100%, var(--flick-max-height, 100000px) * var(--r, .5625)) }
-:host([fill]) .frame { width: min(100cqw, 100cqh * var(--r, .5625)); max-height: none }
+.frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: var(--_r, .5625); max-height: var(--flick-max-height, none); border-radius: var(--_round); background-color: var(--flick-empty, #ececef); cursor: pointer; touch-action: manipulation }
+:host(:not([fill])) .frame { width: min(100%, var(--flick-max-height, 100000px) * var(--_r, .5625)) }
+:host([fill]) .frame { width: min(100cqw, 100cqh * var(--_r, .5625)); max-height: none }
 @supports not (width: 1cqw) { :host([fill]) .frame { width: 100%; height: 100%; aspect-ratio: auto; background-color: transparent } :host([fill]) .frame > * { object-fit: contain !important } }
 .frame > img, .frame > video, .frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none }
 .frame > canvas { opacity: 0; transition: opacity .16s; filter: blur(4px); transform: scale(1.03) }
@@ -351,58 +351,59 @@ svg { display: block; width: 24px; height: 24px }
 @keyframes flick-light { to { transform: translateX(60%) } }
 
 /* the button in the middle, before the first time and at the end; words over the picture stand on a ground of their own */
-.big { position: absolute; left: 50%; top: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%; background-color: var(--ground); color: var(--ink); display: grid; place-items: center; box-shadow: 0 4px 18px rgb(0 0 0 / .24); transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), opacity .14s }
+.big { position: absolute; left: 50%; top: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%; background-color: var(--_ground); color: var(--_ink); display: grid; place-items: center; box-shadow: 0 4px 18px rgb(0 0 0 / .24); transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), opacity .14s }
 .big svg { width: 40px; height: 40px }
 .big.off { opacity: 0; transform: scale(.7); pointer-events: none }
 .big:active { transform: scale(.93) }
-.pulse { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center; background-color: var(--ground); color: var(--ink); pointer-events: none; opacity: 0 }
+.pulse { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center; background-color: var(--_ground); color: var(--_ink); pointer-events: none; opacity: 0 }
 .pulse svg { width: 34px; height: 34px }
 .pulse.on { animation: flick-pulse .5s cubic-bezier(.2, .7, .3, 1) }
 @keyframes flick-pulse { 0% { opacity: .95; transform: scale(.82) } 45% { opacity: .95; transform: none } 100% { opacity: 0; transform: scale(1.12) } }
-.says { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 20px); min-height: 36px; margin: 0; padding: 7px 16px; border-radius: 18px; background-color: var(--ground); color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 12px rgb(0 0 0 / .2); opacity: 0; pointer-events: none; transition: opacity .16s, transform .2s }
+.says { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 20px); min-height: 36px; margin: 0; padding: 7px 16px; border-radius: 18px; background-color: var(--_ground); color: var(--_ink); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 12px rgb(0 0 0 / .2); opacity: 0; pointer-events: none; transition: opacity .16s, transform .2s }
 .says.on { opacity: 1; transform: translate(-50%, 0) }
-.says.can { pointer-events: auto; white-space: normal; padding-right: 6px }
-.says button { flex: 0 0 auto; min-height: 36px; margin: -4px 0; padding: 0 14px; border-radius: 18px; background-color: var(--accent); color: var(--on); font-weight: 650 }
-.ear { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 15px 0 11px; border-radius: 20px; background-color: var(--ground); color: var(--ink); font-weight: 600; box-shadow: 0 2px 12px rgb(0 0 0 / .2) }
+.says.can { pointer-events: auto; white-space: normal; flex-wrap: wrap; justify-content: center; padding: 8px 8px 8px 16px; border-radius: 26px }
+.says.can span { flex: 1 1 9em; text-align: center; text-wrap: balance }                 /* narrower than that, and the button goes under the words */
+.says button { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border-radius: 18px; background-color: var(--_accent); color: var(--_on); font-weight: 650 }
+.ear { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 15px 0 11px; border-radius: 20px; background-color: var(--_ground); color: var(--_ink); font-weight: 600; box-shadow: 0 2px 12px rgb(0 0 0 / .2) }
 
 /* the strip: the whole video at a glance, and the one place to drag */
-.bar { display: flex; align-items: stretch; gap: 8px; width: calc(100% - 2 * var(--gutter)); max-width: var(--wide); height: var(--h); margin: var(--gap) auto 0; flex: 0 0 auto }
-.toggle { flex: 0 0 46px; display: grid; place-items: center; border-radius: 10px; background-color: var(--ground); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink) }
+.bar { display: flex; align-items: stretch; gap: 8px; width: calc(100% - 2 * var(--_gutter)); max-width: var(--_wide); height: var(--_h); margin: var(--_gap) auto 0; flex: 0 0 auto }
+.toggle { flex: 0 0 46px; display: grid; place-items: center; border-radius: 10px; background-color: var(--_ground); box-shadow: inset 0 0 0 1px var(--_line); color: var(--_ink) }
 .toggle:active { transform: scale(.95) }
 .toggle svg { width: 26px; height: 26px }
 .strip { position: relative; flex: 1 1 0; min-width: 0; touch-action: none; cursor: pointer; border-radius: 10px }
 .film { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; background-color: var(--flick-empty, #ececef) }
 .film canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100% }
 .veil { position: absolute; top: 0; bottom: 0; overflow: hidden; transition: left .22s linear, width .22s linear, opacity .25s }
-.veil::before { content: ""; position: absolute; inset: 0; background-color: var(--ground); opacity: .68 }
+.veil::before { content: ""; position: absolute; inset: 0; background-color: var(--_ground); opacity: .68 }
 .veil::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 220px; background-image: linear-gradient(100deg, rgb(255 255 255 / 0), rgb(255 255 255 / .85) 50%, rgb(255 255 255 / 0)); animation: flick-come 1.5s linear infinite }
 .veil.calm::after { animation: none; opacity: 0 }
-@keyframes flick-come { from { transform: translateX(-230px) } to { transform: translateX(var(--w, 400px)) } }
-.mark { position: absolute; bottom: -7px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; color: var(--accent); background-color: currentColor; box-shadow: 0 0 0 1.5px var(--ground); pointer-events: none; transition: transform .2s }
+@keyframes flick-come { from { transform: translateX(-230px) } to { transform: translateX(var(--_w, 400px)) } }
+.mark { position: absolute; bottom: -7px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; color: var(--_accent); background-color: currentColor; box-shadow: 0 0 0 1.5px var(--_ground); pointer-events: none; transition: transform .2s }
 .mark.on { transform: scale(1.35) }
 /* this and the marks are coloured the way words are: what darkens a page on somebody's phone (Noir, Dark Reader) makes white grounds black, but leaves light words light */
 .head { position: absolute; left: 0; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; border-radius: 3px; color: #fff; background-color: currentColor; box-shadow: 0 0 0 1px rgb(0 0 0 / .28), 0 1px 5px rgb(0 0 0 / .4); pointer-events: none; will-change: transform }
 .dragging .head { width: 8px; margin-left: -4px }
-.time { position: absolute; left: 0; bottom: calc(100% + 13px); display: block; padding: 6px 11px; border-radius: 15px; background-color: var(--ground); color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 12px rgb(0 0 0 / .24); pointer-events: none; opacity: 0; transition: opacity .12s; will-change: transform }
+.time { position: absolute; left: 0; bottom: calc(100% + 13px); display: block; padding: 6px 11px; border-radius: 15px; background-color: var(--_ground); color: var(--_ink); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 12px rgb(0 0 0 / .24); pointer-events: none; opacity: 0; transition: opacity .12s; will-change: transform }
 .dragging .time { opacity: 1 }
 
 /* the moments: a tap goes there */
 /* no wider than the player, however many there are, and whatever it stands in (width 0 is what a flex or grid item is measured by) */
-.moments { flex: 0 0 auto; width: 0; min-width: min(100%, var(--wide) + 2 * var(--gutter)); display: flex; gap: 8px; margin: calc(var(--gap) + 2px) auto 0; padding: 2px var(--gutter); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain }
+.moments { flex: 0 0 auto; width: 0; min-width: min(100%, var(--_wide) + 2 * var(--_gutter)); display: flex; gap: 8px; margin: calc(var(--_gap) + 2px) auto 0; padding: 2px var(--_gutter); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain }
 .moments::-webkit-scrollbar { display: none }
 @media (hover: hover) and (pointer: fine) { .moments { flex-wrap: wrap; justify-content: center } }      /* a mouse has no way to push a row sideways */
-.moment { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 20px; overflow: hidden; background-color: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; transition: background-color .15s, color .15s }
+.moment { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 20px; overflow: hidden; background-color: var(--_ground); color: var(--_ink); box-shadow: inset 0 0 0 1px var(--_line); white-space: nowrap; transition: background-color .15s, color .15s }
 .moment > * { position: relative }
 .moment b { font: var(--flick-moment-font, inherit); font-weight: 600 }
-.moment i { font-style: normal; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--soft) }
-.moment.on { background-color: var(--accent); color: var(--on); box-shadow: none }
+.moment i { font-style: normal; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--_soft) }
+.moment.on { background-color: var(--_accent); color: var(--_on); box-shadow: none }
 .moment.on i { color: inherit }
 .moment.busy::before { content: ""; position: absolute; inset: 0 -60%; background-image: linear-gradient(105deg, rgb(255 255 255 / 0) 36%, rgb(255 255 255 / .75) 50%, rgb(255 255 255 / 0) 64%); animation: flick-light 1s linear infinite }
 .moment:active { transform: scale(.97) }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
-  .light::before { display: none } .veil::after, .moment.busy::before { display: none } .moment.busy { box-shadow: inset 0 0 0 3px var(--accent) }
+  .light::before { display: none } .veil::after, .moment.busy::before { display: none } .moment.busy { box-shadow: inset 0 0 0 3px var(--_accent) }
 }
 `;
 let sheet = null;
@@ -420,11 +421,15 @@ const INSIDE = `<div class="stage" part="stage"><div class="frame" part="frame">
 /* ---------- the element ---------- */
 
 const RUN_UP = 1;                                                   // a moment begins to play this long before it, so the eye is ready
+/** The moment that is meant: one of the list, one just like it, or its label. */
+const meant = (list, m) => list.includes(m) ? m : list.find(x => m && typeof m === 'object' ? x.at === m.at && x.label === m.label : x.label === m) || null;
+/** Where a video begins when nobody says where: its `start`, which is a second, or a moment (itself, or its label) with its run-up. */
+const begins = ({ start }, list, runUp = RUN_UP) => { const m = start == null || isFinite(start) ? null : meant(list, start); return { t: m ? Math.max(0, m.at - runUp) : Math.max(0, +start || 0), moment: m }; };
 const SOON = 330;                                                   // a wait shorter than this needs no words: the light and the button have shown it
 const NEAR = HERE && 'IntersectionObserver' in self ? new IntersectionObserver(es => es.forEach(e => e.target._seenBy(e.isIntersecting, e.intersectionRatio)), { rootMargin: '150px', threshold: [0, .5] }) : null;
 
 export class FlickVideo extends (HERE ? HTMLElement : class {}) {
-  static observedAttributes = ['src', 'plain', 'first', 'strip', 'width', 'height', 'seconds', 'moments', 'label'];
+  static observedAttributes = ['src', 'plain', 'first', 'strip', 'width', 'height', 'seconds', 'moments', 'start', 'label'];
   /** The words, for every player. */
   static words = words;
 
@@ -435,7 +440,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     const $ = q => root.querySelector(q);
     Object.assign(this, { _frame: $('.frame'), _firstEl: $('.frame > img'), _stillEl: $('.frame > canvas'), _big: $('.big'), _pulse: $('.pulse'), _ear: $('.ear'), _says: $('.says'), _bar: $('.bar'), _toggle: $('.toggle'), _strip: $('.strip'),
       _film: $('.film'), _filmCanvas: $('.film canvas'), _marks: $('.marks'), _head: $('.head'), _time: $('.time'), _moments: $('.moments'), _sr: $('.sr') });
-    this._reset(); this._given = {}; this._w = 0; this._chips = [];
+    this._given = {}; this._list = []; this._w = 0; this._chips = []; this._lit = null; this._litBusy = false; this._reset();
     this._frame.addEventListener('click', e => { if (e.composedPath().some(x => x === this._says || x === this._ear)) return; this._wish && !this._over ? this._tapPause() : this.play(); });
     this._ear.addEventListener('click', () => { if (film.owner !== this) return; film.video.muted = false; this._ear.hidden = true; if (this._wish) this._run(); });
     this._says.lastElementChild.addEventListener('click', () => this._retry());
@@ -452,12 +457,14 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._store_eye = (what, n, more) => this._came(what, n, more);
   }
   _reset() {
-    Object.assign(this, { _wish: false, _over: false, _t: 0, _aim: null, _drag: null, _feed: null, _bad: null, _lit: null, _state: 'rest', _faults: 0, _loose: false });
+    Object.assign(this, { _wish: false, _over: false, _t: this._starts().t, _aim: null, _drag: null, _feed: null, _bad: null, _went: null, _told: null, _state: 'rest', _faults: 0, _nudged: 0, _turns: 0, _loose: false });
   }
+  _starts() { return begins(this._given, this._list, this._runUp()); }
+  _runUp() { return this.hasAttribute('run-up') ? +this.getAttribute('run-up') : RUN_UP; }
 
   /* ----- what it is given ----- */
 
-  /** Everything at once: { index, base, plain, first, strip, width, height, seconds, moments, label, credentials }. All but index (or plain) can be left out. */
+  /** Everything at once: { index, base, plain, first, strip, width, height, seconds, moments, start, label, credentials }. All but index (or plain) can be left out. */
   get video() { return this._given; }
   set video(v) {
     v = v || {};
@@ -475,7 +482,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
       this._later = null;
       const a = n => this.getAttribute(n) ?? undefined, num = n => a(n) === undefined ? undefined : +a(n);
       let moments; try { moments = a('moments') && JSON.parse(a('moments')); } catch { moments = undefined; }
-      this.video = { index: a('src'), plain: a('plain'), first: a('first'), strip: a('strip'), width: num('width'), height: num('height'), seconds: num('seconds'), moments, label: a('label') };
+      this.video = { index: a('src'), plain: a('plain'), first: a('first'), strip: a('strip'), width: num('width'), height: num('height'), seconds: num('seconds'), moments, start: a('start'), label: a('label') };
     });
   }
   /** Its moments: [{ at, to, label }], in seconds. They can come later than the video. */
@@ -493,7 +500,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
 
   _know() {                                                         // what the index says, or what was given while it isn't here
     const g = this._given, i = this._store && this._store.index, w = i ? i.w : g.width, h = i ? i.h : g.height;
-    if (w && h) this._frame.style.setProperty('--r', (w / h).toFixed(5));
+    if (w && h) this._frame.style.setProperty('--_r', (w / h).toFixed(5));
     const first = g.first || (i && i.first && this._store.beside(i.first)), img = this._firstEl;
     if (first && img.dataset.of !== first) { img.dataset.of = first; img.src = first; img.hidden = false; } else if (!first) { img.hidden = true; img.removeAttribute('src'); delete img.dataset.of; }
     const s = g.strip && typeof g.strip === 'object' ? g.strip : i && i.strip ? { ...i.strip, src: typeof g.strip === 'string' ? g.strip : this._store.beside(i.strip.src) } : null;
@@ -508,6 +515,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._moments.hidden = !this._list.length; this._lit = null;
     this._chips = this._list.map(m => { const b = document.createElement('button'), w = document.createElement('b'), t = document.createElement('i'); b.className = 'moment'; b.type = 'button'; b.setAttribute('part', 'moment'); w.textContent = m.label; t.textContent = clock(Math.round(m.at)); b.append(w, t); return b; });
     this._moments.replaceChildren(...this._chips);
+    if (this._state === 'rest') this._t = this._starts().t;
     this._dots = this._list.map(() => { const i = document.createElement('i'); i.className = 'mark'; i.setAttribute('part', 'mark'); return i; });
     this._marks.replaceChildren(...this._dots); this._place(true);
   }
@@ -522,7 +530,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._toggleLook(); this._paint();
   }
   disconnectedCallback() { queueMicrotask(() => { if (this.isConnected) return; NEAR && NEAR.unobserve(this); this._size.disconnect(); this._near = false; if (film.owner === this) this.stop(); }); }
-  _resized() { this._w = this._film.clientWidth; this._h = this._film.clientHeight; this._film.style.setProperty('--w', this._w + 'px'); this._draw(); this._place(true); }
+  _resized() { this._w = this._film.clientWidth; this._h = this._film.clientHeight; this._film.style.setProperty('--_w', this._w + 'px'); this._draw(); this._place(true); if (this._state === 'rest' && this._lit) this._bring(this._lit, false, true); }
   _seenBy(near, ratio) {
     this._near = near;
     if (!near) return;
@@ -543,16 +551,14 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     img.onerror = () => { if (this._sheetAsked === s.src) { this._sheetAsked = null; setTimeout(() => this._near && this._strips(), 4000); } };
     img.src = s.src;
   }
-  /** Fetches the beginning (or what is at `from`) before it is asked for: pieces of about a second. The one that plays always goes first. */
-  ahead(pieces = 2, from = 0) {
+  /** Fetches what it will begin with (or what is at `from`) before it is asked for: pieces of about a second. The one that plays always goes first. */
+  ahead(pieces = 2, from) {
     if (!this._store) return;
     this._strips();
-    this._store.ready().then(s => {
-      line.soon(s, pieces, from);
-    }, () => {});
+    this._store.ready().then(s => { if (s === this._store) line.soon(s, pieces, from ?? this._t); }, () => {});
   }
   /** The same for a video that has no player yet. */
-  static ahead(video, pieces = 2, from = 0) {
+  static ahead(video, pieces = 2, from = begins(video, video.moments || []).t) {
     const s = Store.of(video);
     s.ready().then(() => { line.soon(s, pieces, from); if (s.index.strip) new Image().src = s.beside(s.index.strip.src); }, () => {});
   }
@@ -562,7 +568,8 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   /** Plays, from `at` when it is given. Inside a tap the first time, or a phone won't let it make a sound. */
   play(at) { this._play(at); }
   _play(at, moment = null) {
-    const over = this._over, t = at != null ? clamp(at, 0, Math.max(0, (this.seconds || Infinity) - .3)) : over ? 0 : this._t;
+    const over = this._over, t = clamp(at != null ? at : over ? 0 : this._t, 0, Math.max(0, (this.seconds || Infinity) - .3));
+    if (at == null && this._state === 'rest') moment = this._starts().moment;
     this._wish = true; this._over = false; this._bad = null; this._clock = { what: this._feed ? 'jump' : 'start', since: now() };
     if (film.owner !== this || !this._feed) this._begin(t, moment); else if (at != null || over) this._aimAt(t, moment);
     this._run(); this._paint();
@@ -571,13 +578,14 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   toggle() { this._wish && !this._over ? this._tapPause() : this.play(); }
   /** Goes to a second and plays on from there (or stays still, when it was paused and `stay` is true). */
   jump(at, { stay = false, moment = null } = {}) {
+    moment = meant(this._list, moment);
     if (stay && !this._wish && film.owner === this && this._feed) { this._over = false; this._clock = { what: 'jump', since: now() }; this._aimAt(clamp(at, 0, this.seconds - .05), moment); return this._paint(); }
     this._play(at, moment);
   }
   /** Goes to a moment: one of `moments`, or its label. */
   go(moment) {
-    const m = typeof moment === 'object' ? moment : this._list.find(x => x.label === moment);
-    if (m) this.jump(Math.max(0, m.at - (this.hasAttribute('run-up') ? +this.getAttribute('run-up') : RUN_UP)), { moment: m });
+    const m = meant(this._list, moment) || moment;
+    if (m && isFinite(m.at)) this.jump(Math.max(0, m.at - this._runUp()), { moment: m });
   }
   /** Back to how it was before it was ever played. Lets go of the <video>. */
   stop() {
@@ -616,7 +624,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   /** Something to see at once, the piece asked for first, and the <video> told where to go. */
   _aimAt(t, moment = null) {
     const v = film.video, here = this._feed.has(t, .1);
-    this._aim = { t, moment, since: now(), here, first: !v.readyState }; this._t = t; this._moved = now(); this._lastTime = -1;
+    this._aim = { t, moment, since: now(), here, first: !v.readyState }; this._t = t; this._moved = now(); this._lastTime = -1; this._nudged = this._turns = 0;
     if (!here && !(this._aim.first && t < .2)) this._still(t); else if (here) this._soften(this._aim);
     this._feed.want(t, true);
     if (!v.readyState) this._later_t = t; else if (v.seeking || Math.abs(v.currentTime - t) > .004) v.currentTime = t; else this._aim.sought = now();
@@ -648,7 +656,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   }
   _landed() {
     const a = this._aim, c = this._clock;
-    this._aim = null; this._still(null); this._moved = now(); this._faults = Math.max(0, this._faults - 1);
+    this._aim = null; this._still(null); this._moved = now(); this._turns = 0; this._faults = Math.max(0, this._faults - 1);
     if (c && !a.stall) { this._note(c.what === 'start' ? 'began' : 'jumped', { took: Math.round(now() - c.since), to: +a.t.toFixed(2), here: a.here, kind: this._feed.kind }); this._clock = null; }
     if (a.stall) this._stood = { since: a.since, over: now() };
     if (a.stall) this._note('went on', { after: Math.round(now() - a.since), at: +a.t.toFixed(2) });
@@ -719,17 +727,20 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
       if ((!v.paused && t > to + .05 && t < to + 4) || (sought && now() - sought > (v.paused ? 120 : 800))) this._landed();
     }
     const still = now() - this._moved, a = this._aim;
+    if (still <= 900) this._nudged = 0;
     if (!this._drag && !a && !this._over) f.kind === 'pieces' && this._store.index && this._store.focus !== this._store.piece(t) && f.want(t);
     if (this._wish && !this._drag && !this._over && !document.hidden) {
       const near = this.seconds && t > this.seconds - .25;
       if (!a && still > 260 && near) return this._end();
       const again = this._stood && now() - this._stood.over < 1000;              // a line that only just carries it: one wait, not a flicker of many
-      if (!a && still > (again ? 120 : 260) && (v.readyState < 3 || !f.has(t, .35))) { this._aim = { t, since: again ? this._stood.since : this._moved, stall: true }; f.want(t, true); this._paint(); }
+      if (!a && still > (again ? 120 : v.readyState < 3 || !f.has(t, .35) ? 260 : 600)) { this._aim = { t, since: again ? this._stood.since : this._moved, stall: true }; f.want(t, true); this._paint(); }
       else if (still > 900 && f.has(a ? a.t : t, .3)) {              // everything it needs is here, and it stands still
-        const k = this._nudged = still < 1100 ? 1 : (this._nudged || 1) + 1;
-        if (k === 1) { this._note('fault', { what: 'stood still', at: +t.toFixed(2), ready: v.readyState, seeking: v.seeking, paused: v.paused }); this._run(); }
-        else if (k === 8) { v.currentTime = (a ? a.t : t) + .03; this._run(); }
-        else if (k === 20) this._trouble('stood still for good', { why: `ready ${v.readyState}` });
+        const beats = ++this._nudged, turn = this._turns;            // a push begins the jump again, so each time it gets twice as long as before: a slow phone has to be able to finish one
+        if (beats === 1) { this._note('fault', { what: 'stood still', at: +t.toFixed(2), ready: v.readyState, seeking: v.seeking, paused: v.paused }); this._run(); }
+        else if (beats === 8 << turn) {
+          if (turn > 1) return this._trouble('stood still for good', { why: `ready ${v.readyState}` });
+          this._turns++; this._nudged = 0; this._moved = now(); v.currentTime = (a ? a.t : t) + .03; this._run();
+        }
       }
     }
     if (a || this._drag || this._bad) this._paint();
@@ -884,17 +895,19 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   _light() {
     const a = this._aim && this._aim.moment, w = this._went, t = this._t;
     if (a) this._went = a; else if (w && (this._drag || t >= w.at || t < w.at - 3)) this._went = null;                      // through its run-up it is lit already
-    const m = this._state === 'rest' && !a ? null : a || this._went || this._momentAt(t);
-    const busy = !!a;
+    const rest = this._state === 'rest' && !a, m = rest ? this._starts().moment : a || this._went || this._momentAt(t), busy = !!a;      // before it was ever played: the one it will begin with
+    if (!rest && m !== this._told) { this._told = m; if (m) this._say('flick-moment', { moment: { at: m.at, to: m.to, label: m.label } }); }
     if (m === this._lit && busy === this._litBusy) return;
     const was = this._lit; this._lit = m; this._litBusy = busy;
     this._chips.forEach((c, k) => { const on = this._list[k] === m; c.classList.toggle('on', on); c.classList.toggle('busy', on && busy); on ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current'); this._dots[k].classList.toggle('on', on); });
-    if (m && m !== was) {
-      const c = this._chips[this._list.indexOf(m)], box = this._moments, wide = box.clientWidth, l = c.offsetLeft, r = l + c.offsetWidth, x = box.scrollLeft;
-      const to = !a ? l - (wide - c.offsetWidth) / 2 : l < x + 12 ? l - 40 : r > x + wide - 12 ? r - wide + 40 : null;
-      if (to != null && box.scrollWidth > wide) box.scrollTo({ left: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      this._say('flick-moment', { moment: { at: m.at, to: m.to, label: m.label } });
-    }
+    if (m && m !== was) this._bring(m, !!a, rest);
+  }
+  /** Brings a moment's button into view. near: only as far as it needs, because a finger has just been on it. */
+  _bring(m, near, atOnce) {
+    const c = this._chips[this._list.indexOf(m)], box = this._moments, wide = box.clientWidth;
+    if (!c || box.scrollWidth <= wide) return;
+    const l = c.offsetLeft, r = l + c.offsetWidth, x = box.scrollLeft, to = !near ? l - (wide - c.offsetWidth) / 2 : l < x + 12 ? l - 40 : r > x + wide - 12 ? r - wide + 40 : null;
+    if (to != null) box.scrollTo({ left: to, behavior: atOnce || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   _toggleLook() { const name = this._wish && !this._over ? 'pause' : this._over ? 'again' : 'play'; if (this._icon !== name) { this._icon = name; this._toggle.innerHTML = icon(name); this._toggle.setAttribute('aria-label', this._word(name)); this._big.innerHTML = icon(this._over ? 'again' : 'play'); this._big.setAttribute('aria-label', this._word(this._over ? 'again' : 'play')); } }
 

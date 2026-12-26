@@ -6,6 +6,7 @@ const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..'), MADE = process.env.MADE || path.join(ROOT, 'test/made');
 const AS = { iphone: [webkit, 402, 874, 3, true], small: [webkit, 375, 667, 2, true], pixel: [chromium, 412, 915, 2.6, true], computer: [chromium, 1280, 800, 1, false], mac: [webkit, 1280, 800, 2, false] };
 let port, server;
+const darken = async c => { if (process.env.DARK) await c.addInitScript(`${fs.readFileSync(process.env.DARK, 'utf8').replaceAll('darkreader-lock', 'darkreader-none')};(() => { const go = () => { DarkReader.setFetchMethod(window.fetch); DarkReader.enable({ brightness: 100, contrast: 90, sepia: 10, immediateModify: true }); }; document.documentElement ? go() : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); go(); } }).observe(document, { childList: true }); })()`); };
 async function up() { if (port) return; server = await import('./serve.mjs'); server.place('/', ROOT); server.place('/clips', MADE); port = await server.listen(0); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let lines = 0;
@@ -14,7 +15,7 @@ async function open(as, { clip = 'tall', line, query = '', out, reduced } = {}) 
   await up();
   const [kind, width, height, scale, mobile] = AS[as], b = await kind.launch(kind === chromium ? { args: ['--mute-audio'] } : {});
   const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, reducedMotion: reduced ? 'reduce' : 'no-preference' });
-  if (process.env.DARK) await c.addInitScript(`${fs.readFileSync(process.env.DARK, 'utf8').replaceAll('darkreader-lock', 'darkreader-none')};(() => { const go = () => { DarkReader.setFetchMethod(window.fetch); DarkReader.enable({ brightness: 100, contrast: 90, sepia: 10, immediateModify: true }); }; document.documentElement ? go() : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); go(); } }).observe(document, { childList: true }); })()`);
+  await darken(c);
   const p = await c.newPage();
   const name = line && `line-${line}-${as}${++lines}`, at = `http://127.0.0.1:${port}`, wrong = [];
   p.on('pageerror', e => wrong.push(String(e))); p.on('console', m => m.type() === 'error' && wrong.push(m.text()));
@@ -34,4 +35,4 @@ async function open(as, { clip = 'tall', line, query = '', out, reduced } = {}) 
 const report = [];
 const say = (as, ok, what, more = '') => { report.push(ok); console.log(`${ok === null ? '     ' : ok ? 'ok   ' : 'WRONG'} ${as.padEnd(8)} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const done = () => { server && server.shut(); const bad = report.filter(x => x === false).length; console.log(bad ? `${bad} wrong` : `all ${report.filter(x => x).length} well`); process.exitCode = bad ? 1 : 0; };
-module.exports = { open, wait, say, done, up, AS, ROOT, MADE, get port() { return port; } };
+module.exports = { open, darken, wait, say, done, up, AS, ROOT, MADE, get port() { return port; } };

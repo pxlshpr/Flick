@@ -14,6 +14,8 @@ export interface Video {
   plain?: string;
   first?: string; strip?: string | Strip; width?: number; height?: number; seconds?: number;
   moments?: Moment[]; label?: string; credentials?: RequestCredentials;
+  /** Where it begins when nobody says otherwise: a second, or one of the moments (it, or its label) with its run-up. */
+  start?: number | string | Moment;
 }
 export type State = 'rest' | 'play' | 'pause' | 'wait' | 'drag' | 'end' | 'trouble';
 export interface Words {
@@ -32,6 +34,7 @@ export declare class FlickVideo extends HTMLElement {
   play(at?: number): void; pause(): void; toggle(): void; stop(): void;
   jump(at: number, how?: { stay?: boolean; moment?: Moment | null }): void;
   go(moment: Moment | string): void;
+  /** Fetches what it will begin with, or what is at `from`, before anybody asks. */
   ahead(pieces?: number, from?: number): void;
   facts(): Record<string, unknown>;
 }

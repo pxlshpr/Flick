@@ -15,6 +15,30 @@ const tests = {
       } finally { await d.close(); }
     }
   },
+  async "the page's own names"() {                                  // a page that calls its colours --ink and --gutter as well, and hands them over on the player itself
+    const names = ['ground', 'ink', 'soft', 'line', 'accent', 'on', 'h', 'wide', 'gutter', 'gap', 'round', 'r', 'w'], theirs = { ground: 'rgb(1, 2, 3)', ink: 'rgb(200, 10, 20)', accent: 'rgb(9, 8, 7)', gutter: '31px', h: '44px', wide: '300px', gap: '7px', round: '9px' };
+    for (const as of ['iphone', 'pixel']) {
+      const d = await open(as, {});
+      try {
+        await d.until(() => v.facts().pieces); await d.p.evaluate(([names, theirs]) => { const s = document.createElement('style'), mine = { on: 'on-accent', h: 'strip-height', wide: 'strip-width', round: 'radius' }; s.textContent = `:root { ${names.map(n => `--${n}: ${theirs[n] || '5px'}`).join('; ')} } flick-video { ${Object.keys(theirs).map(n => `--flick-${mine[n] || n}: var(--${n})`).join('; ')} }`; document.head.append(s); }, [names, theirs]); await wait(200);
+        const a = await d.p.evaluate(() => { const s = v.shadowRoot, c = q => getComputedStyle(s.querySelector(q)), r = q => s.querySelector(q).getBoundingClientRect(); return { ground: c('.toggle').backgroundColor, ink: c('.toggle').color, mark: c('.mark').color, radius: c('.frame').borderRadius, bar: [r('.bar').width, r('.bar').height], strip: r('.strip').width, moments: r('.moments').width, shape: r('.frame').width / r('.frame').height }; });
+        say(as, a.ground === theirs.ground && a.ink === theirs.ink && a.mark === theirs.accent && a.radius === '9px' && a.bar[0] === 300 && a.bar[1] === 44 && a.strip > 200 && a.moments === 362 && Math.abs(a.shape - 464 / 832) < .01, 'what the page hands over arrives, whatever it calls it', a);
+      } finally { await d.close(); }
+    }
+  },
+  async 'long words'() {
+    for (const as of ['iphone', 'small', 'pixel']) {
+      const d = await open(as, { out: process.env.OUT });
+      try {
+        await d.until(() => v.facts().pieces);
+        for (const [gone, retry, most] of [["The Mac at home isn't answering.", 'Try again', 2], ['The video could not be fetched from the computer at home, which may be asleep or switched off.', 'Have another go', 6], ['Gone.', 'Try', 1]]) {
+          await d.p.evaluate(([gone, retry]) => { v.words = { gone, retry }; v._feed = null; v._bad = 'gone'; v._paint(); }, [gone, retry]); await wait(260);
+          const a = await d.p.evaluate(() => { const s = v.shadowRoot, r = e => e.getBoundingClientRect(), b = r(s.querySelector('.says')), w = r(s.querySelector('.says span')), k = r(s.querySelector('.says button')), f = r(s.querySelector('.frame')); return { bubble: Math.round(b.width), of: Math.round(f.width), lines: Math.round(w.height / 18), holds: k.right <= b.right + .5 && k.left >= b.left && w.left >= b.left && w.right <= b.right && (k.left >= w.right || k.top >= w.bottom) && k.top >= b.top - .5 && k.bottom <= b.bottom + .5, middle: Math.abs((b.left + b.right) / 2 - (f.left + f.right) / 2) < 1, inside: b.left >= f.left && b.right <= f.right }; });
+          say(as, a.holds && a.middle && a.inside && a.lines <= most, `“${gone.slice(0, 24)}…” and its button stand in the bubble`, a); await d.shot(`says-${gone.length}`);
+        }
+      } finally { await d.close(); }
+    }
+  },
   async 'keyboard'() {
     for (const as of ['computer', 'mac']) {
       const d = await open(as, {}), key = k => d.p.keyboard.press(k), focus = () => d.p.evaluate(() => { const a = v.shadowRoot.activeElement; return a ? a.className.split(' ')[0] : null; });
