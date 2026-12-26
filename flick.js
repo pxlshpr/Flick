@@ -440,7 +440,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     const $ = q => root.querySelector(q);
     Object.assign(this, { _frame: $('.frame'), _firstEl: $('.frame > img'), _stillEl: $('.frame > canvas'), _big: $('.big'), _pulse: $('.pulse'), _ear: $('.ear'), _says: $('.says'), _bar: $('.bar'), _toggle: $('.toggle'), _strip: $('.strip'),
       _film: $('.film'), _filmCanvas: $('.film canvas'), _marks: $('.marks'), _head: $('.head'), _time: $('.time'), _moments: $('.moments'), _sr: $('.sr') });
-    this._given = {}; this._list = []; this._w = 0; this._chips = []; this._lit = null; this._litBusy = false; this._reset();
+    this._given = {}; this._list = []; this._w = 0; this._chips = []; this._lit = null; this._litBusy = false; this._state = 'rest'; this._reset();
     this._frame.addEventListener('click', e => { if (e.composedPath().some(x => x === this._says || x === this._ear)) return; this._wish && !this._over ? this._tapPause() : this.play(); });
     this._ear.addEventListener('click', () => { if (film.owner !== this) return; film.video.muted = false; this._ear.hidden = true; if (this._wish) this._run(); });
     this._says.lastElementChild.addEventListener('click', () => this._retry());
@@ -457,8 +457,10 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._store_eye = (what, n, more) => this._came(what, n, more);
   }
   _reset() {
-    Object.assign(this, { _wish: false, _over: false, _t: this._starts().t, _aim: null, _drag: null, _feed: null, _bad: null, _went: null, _told: null, _state: 'rest', _faults: 0, _nudged: 0, _turns: 0, _loose: false });
+    Object.assign(this, { _wish: false, _over: false, _t: this._starts().t, _aim: null, _drag: null, _feed: null, _bad: null, _went: null, _told: null, _faults: 0, _nudged: 0, _turns: 0, _loose: false });
   }
+  /** Never played, or stopped: it stands where it will begin. */
+  _rests() { return !(this._feed || this._loose || this._over || this._bad || this._drag); }
   _starts() { return begins(this._given, this._list, this._runUp()); }
   _runUp() { return this.hasAttribute('run-up') ? +this.getAttribute('run-up') : RUN_UP; }
 
@@ -515,7 +517,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._moments.hidden = !this._list.length; this._lit = null;
     this._chips = this._list.map(m => { const b = document.createElement('button'), w = document.createElement('b'), t = document.createElement('i'); b.className = 'moment'; b.type = 'button'; b.setAttribute('part', 'moment'); w.textContent = m.label; t.textContent = clock(Math.round(m.at)); b.append(w, t); return b; });
     this._moments.replaceChildren(...this._chips);
-    if (this._state === 'rest') this._t = this._starts().t;
+    if (this._rests()) this._t = this._starts().t;
     this._dots = this._list.map(() => { const i = document.createElement('i'); i.className = 'mark'; i.setAttribute('part', 'mark'); return i; });
     this._marks.replaceChildren(...this._dots); this._place(true);
   }
@@ -530,7 +532,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
     this._toggleLook(); this._paint();
   }
   disconnectedCallback() { queueMicrotask(() => { if (this.isConnected) return; NEAR && NEAR.unobserve(this); this._size.disconnect(); this._near = false; if (film.owner === this) this.stop(); }); }
-  _resized() { this._w = this._film.clientWidth; this._h = this._film.clientHeight; this._film.style.setProperty('--_w', this._w + 'px'); this._draw(); this._place(true); if (this._state === 'rest' && this._lit) this._bring(this._lit, false, true); }
+  _resized() { this._w = this._film.clientWidth; this._h = this._film.clientHeight; this._film.style.setProperty('--_w', this._w + 'px'); this._draw(); this._place(true); if (this._rests() && this._lit) this._bring(this._lit, false, true); }
   _seenBy(near, ratio) {
     this._near = near;
     if (!near) return;
@@ -569,7 +571,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   play(at) { this._play(at); }
   _play(at, moment = null) {
     const over = this._over, t = clamp(at != null ? at : over ? 0 : this._t, 0, Math.max(0, (this.seconds || Infinity) - .3));
-    if (at == null && this._state === 'rest') moment = this._starts().moment;
+    if (at == null && this._rests()) moment = this._starts().moment;
     this._wish = true; this._over = false; this._bad = null; this._clock = { what: this._feed ? 'jump' : 'start', since: now() };
     if (film.owner !== this || !this._feed) this._begin(t, moment); else if (at != null || over) this._aimAt(t, moment);
     this._run(); this._paint();
@@ -895,7 +897,7 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
   _light() {
     const a = this._aim && this._aim.moment, w = this._went, t = this._t;
     if (a) this._went = a; else if (w && (this._drag || t >= w.at || t < w.at - 3)) this._went = null;                      // through its run-up it is lit already
-    const rest = this._state === 'rest' && !a, m = rest ? this._starts().moment : a || this._went || this._momentAt(t), busy = !!a;      // before it was ever played: the one it will begin with
+    const rest = this._rests(), m = rest ? this._starts().moment : a || this._went || this._momentAt(t), busy = !!a;      // before it was ever played: the one it will begin with
     if (!rest && m !== this._told) { this._told = m; if (m) this._say('flick-moment', { moment: { at: m.at, to: m.to, label: m.label } }); }
     if (m === this._lit && busy === this._litBusy) return;
     const was = this._lit; this._lit = m; this._litBusy = busy;
@@ -913,8 +915,8 @@ export class FlickVideo extends (HERE ? HTMLElement : class {}) {
 
   /** How it stands, drawn. */
   _paint() {
-    const a = this._aim, waited = a ? now() - a.since : 0, started = !!this._feed || this._loose;
-    const state = this._bad ? 'trouble' : this._drag ? 'drag' : this._over ? 'end' : !started ? 'rest' : a && (!a.here || waited > 120) ? 'wait' : this._wish ? 'play' : 'pause';
+    const a = this._aim, waited = a ? now() - a.since : 0;
+    const state = this._bad ? 'trouble' : this._drag ? 'drag' : this._over ? 'end' : this._rests() ? 'rest' : a && (!a.here || waited > 120) ? 'wait' : this._wish ? 'play' : 'pause';
     this._toggleLook(); this._light();
     this._big.classList.toggle('off', !(state === 'rest' || state === 'end' || (this._loose && !this._wish)));
     // light over the picture only when there is something to wait for, and in words when that takes longer than a blink

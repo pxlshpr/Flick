@@ -1,17 +1,18 @@
 'use client';
-// Flick in a React or Next site. Copy flick.js and flick.d.ts next to this file.
+// Flick in a React or Next site. Copy flick.js and flick.d.ts next to this file. (It isn't called Flick.tsx, because a Mac takes that and flick.js for the same name.)
 //
 //   const player = useRef<FlickVideo>(null);
-//   <Flick ref={player} video={{ index: '/videos/birthday/index.json', moments: [{ at: 14, label: 'the candles' }] }} style={{ height: '80dvh' }} fill />
+//   <FlickPlayer ref={player} video={{ index: '/videos/birthday/index.json', moments: [{ at: 14, label: 'the candles' }] }} style={{ height: '80dvh' }} fill />
 //   <button onClick={() => player.current?.play(13)}>The candles</button>      a phone wants the first play() inside a tap
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties } from 'react';
-import { FlickVideo, type Moment, type Note, type State, type Video } from './flick.js';
+import './flick.js';                                               // by itself: an import that is only used for its types is left out of the page
+import type { FlickVideo, Moment, Note, State, Video } from './flick.js';
 
 type Props = {
   video: Video; fill?: boolean; loop?: boolean; className?: string; style?: CSSProperties;
   onState?: (state: State, at: number) => void; onEnd?: () => void; onMoment?: (moment: Moment) => void; onNote?: (note: Note) => void;
 };
-export const Flick = forwardRef<FlickVideo, Props>(function Flick({ video, fill, loop, className, style, ...on }, ref) {
+export const FlickPlayer = forwardRef<FlickVideo, Props>(function FlickPlayer({ video, fill, loop, className, style, ...on }, ref) {
   const el = useRef<FlickVideo>(null), now = useRef(on);
   now.current = on;
   useImperativeHandle(ref, () => el.current!);

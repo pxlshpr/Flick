@@ -71,7 +71,7 @@ box.append(player);
 button.onclick = () => player.play(13);                  // inside the tap: a phone wants that the first time
 ```
 
-In React or Next: copy `flick.js`, `flick.d.ts` and [`examples/Flick.tsx`](examples/Flick.tsx) into the project, and use `<Flick video={{…}} fill />`.
+In React or Next: copy `flick.js`, `flick.d.ts` and [`examples/FlickPlayer.tsx`](examples/FlickPlayer.tsx) into the project, and use `<FlickPlayer video={{…}} fill />`.
 
 ### What it can be told
 
@@ -145,6 +145,7 @@ A `<video>` with an address decides by itself what to fetch, in large requests, 
 npm i --no-save playwright-core && npx playwright-core install webkit chromium      # once
 node test/all.mjs                         # makes ten made-up clips, their copies, and runs everything (about 2 minutes)
 node test/rough.cjs iphone cut            # one device, only the tests with that word
+bash test/react.sh                        # the React example: its types, and played in both engines
 ```
 
 (On a computer that is busy with something else the timings come out wrong. Run `node test/times.cjs` again when it is quiet.)

@@ -34,7 +34,7 @@ const lineOf = name => {
 export const counts = {};                                           // how often each address was asked for: the tests look at this
 const server = http.createServer(async (q, a) => {
   let url = decodeURIComponent(new URL(q.url, 'http://x').pathname), line = null, gone = false;
-  a.on('close', () => { gone = true; });
+  const over = new Promise(r => a.on('close', () => { gone = true; r(); }));
   a.on('error', () => {}); q.on('error', () => {});
   const heads = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Timing-Allow-Origin': '*' };
   const say = (code, words = '', more = {}) => { a.writeHead(code, { ...heads, 'Content-Type': 'text/plain', ...more }); a.end(words); };
@@ -71,7 +71,7 @@ const server = http.createServer(async (q, a) => {
     for await (const part of body) {
       if (gone) break;
       if (line) { await line.room(part.length); if (line.state === 'lose') return q.socket.destroy(); }
-      if (!a.write(part)) await new Promise(r => { a.once('drain', r); a.once('close', r); });
+      if (!a.write(part)) await Promise.race([over, new Promise(r => a.once('drain', r))]);
     }
   } catch { q.socket.destroy(); }
   a.end();

@@ -30,8 +30,10 @@ const tests = {
   },
   async 'a line that refuses, and one that hangs up'(d, as) {
     for (const how of ['refuse', 'lose']) {
-      await d.p.evaluate(() => v.play(0)); await d.until(() => v.state === 'play'); await d.line(how); await d.p.evaluate(() => { const s = v._store; for (let n = 9; n < 20; n++) s.here[n] = undefined; v._feed.fed.forEach(n => n > 8 && v._feed.fed.delete(n)); v.jump(12); }); await wait(900);
-      const f = await d.facts(); say(as, f.state === 'wait' && !!f.says, `${how}: it says what it is doing`, [f.state, f.says]);
+      await d.p.evaluate(() => v.play(0)); await d.until(() => v.state === 'play'); await d.line(how);
+      // to a part the <video> hasn't been given yet: on a busy computer more of it has come by now than one would think
+      const to = await d.p.evaluate(() => { const s = v._store, b = v.shadowRoot.querySelector('video').buffered, has = t => [...Array(b.length)].some((_, i) => b.start(i) <= t + 1 && b.end(i) >= t); let to = 12; while (to < 18 && has(to)) to++; for (let n = to - 2; n < 20; n++) { s.here[n] = undefined; v._feed.fed.delete(n); } v.jump(to); return has(to) ? 'all of it was here already' : to; }); await wait(900);
+      const f = await d.facts(); say(as, f.state === 'wait' && !!f.says, `${how}: it says what it is doing`, [f.state, f.says, to]);
       await wait(2500); await d.line('mend'); const back = await d.until(() => v.state === 'play', 12000); await wait(200); const r = await right(d);
       say(as, back != null && r.ok, `${how}: after that it gets there`, { after: back, ...r }); await d.p.evaluate(() => { v.stop(); FlickVideo.line.stores.forEach(s => { s.here = []; }); });
     }
