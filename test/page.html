@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Flick, a test</title>
+<style>html, body { margin: 0; height: 100%; background: #fff9f7 } body { font: 16px system-ui } #box { height: 100dvh; padding: 8px 0 90px; box-sizing: border-box }
+flick-video { --flick-ground: #fff; --flick-ink: #7d4854; --flick-soft: #94616c; --flick-line: #ecd3ae; --flick-accent: #dc93a2; --flick-on-accent: #4a262f; --flick-gutter: 20px; --flick-empty: #f9e3e5 }</style>
+<script type="module">
+import { FlickVideo } from '../flick.js';
+const q = new URLSearchParams(location.search), clip = q.get('clip') || 'tall', line = q.get('line') ? '/' + q.get('line') : '', at = `${line}/clips/${clip}/`;
+const v = document.createElement('flick-video'); v.setAttribute('fill', ''); window.v = v; window.notes = []; window.FlickVideo = FlickVideo;
+for (const e of ['flick-note', 'flick-state', 'flick-end', 'flick-moment']) v.addEventListener(e, x => notes.push({ e: e.slice(6), at: Math.round(performance.now()), ...x.detail }));
+const moments = { tall: [{ at: 3.2, label: 'one arm up' }, { at: 9.4, label: 'smiling' }, { at: 14.6, to: 16, label: 'yawning' }], long: [{ at: 20, label: 'early' }, { at: 71, label: 'the middle' }, { at: 140, label: 'late' }] }[clip] || [];
+if (q.has('plain')) v.video = { plain: at + 'plain.mp4', first: at + 'first.jpg', width: 464, height: 832, seconds: 20, moments };
+else v.video = { index: at + 'index.json', moments, ...(q.has('noplain') ? {} : { plain: at + 'plain.mp4' }) };
+if (q.has('quiet')) v.setAttribute('preload', 'none');
+document.querySelector('#box').append(v); window.ready = true;
+</script></head><body><div id="box"></div></body></html>

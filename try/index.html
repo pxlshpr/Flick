@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Flick, to try</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="format-detection" content="telephone=no">
+<!-- A page to try the player on a real phone: push sideways for the next video. It writes down how long each step took, and whatever goes wrong, on the machine it
+     comes from (test/serve.mjs --log). The videos are whatever is in clips/list.json beside this folder: [{ name, label, moments }]. ?clip=NAME opens one, ?line=off|family|poor. -->
+<style>
+  :root { --paper: #fff9f7; --ink: #7d4854; --soft: #94616c; --pink: #e39fac; color-scheme: light }
+  * { box-sizing: border-box } html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); overflow: hidden; overscroll-behavior: none; font: 500 15px/1.3 system-ui; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent }
+  body { display: flex; flex-direction: column; height: 100dvh }
+  #slides { flex: 1 1 0; min-height: 0; display: flex; margin-top: calc(env(safe-area-inset-top) + 6px); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x pinch-zoom }
+  #slides::-webkit-scrollbar { display: none }
+  #slides > div { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always }
+  flick-video { --flick-ground: #fff; --flick-ink: var(--ink); --flick-soft: var(--soft); --flick-line: #ecd3ae; --flick-accent: var(--pink); --flick-on-accent: #5a2c38; --flick-empty: #f9e3e5; --flick-gutter: 20px }
+  footer { flex: 0 0 auto; padding: 8px 20px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 6px }
+  footer p { margin: 0; display: flex; justify-content: space-between; gap: 12px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; min-height: 18px }
+  fieldset { display: flex; border: 0; margin: 0; padding: 0; gap: 6px } legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  label { flex: 1; position: relative } label input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100% }
+  label span { display: grid; place-items: center; min-height: 40px; padding: 0 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px #ecd3ae; text-align: center; font-size: 14px } label :checked + span { background: var(--pink); color: #5a2c38; box-shadow: none; font-weight: 650 }
+</style></head>
+<body>
+<div id="slides"></div>
+<footer><p><span id="n"></span><span id="took" role="status"></span></p>
+<fieldset><legend>The line</legend>
+  <label><input type="radio" name="line" value="family"><span>Family's line</span></label><label><input type="radio" name="line" value="poor"><span>Very slow</span></label><label><input type="radio" name="line" value="off"><span>Full speed</span></label></fieldset></footer>
+<script type="module">
+import { FlickVideo } from '../flick.js';
+const q = new URLSearchParams(location.search), $ = s => document.querySelector(s), box = $('#slides'), id = Math.random().toString(36).slice(2, 8);
+const LINES = { family: 'line-4000-250-' + id, poor: 'line-1000-500-' + id, off: '' };
+let line = q.get('line') || localStorage.getItem('line') || 'family', list = [], els = [], at = 0, used = false, waiting = [];
+// what happened goes to the machine this page comes from, a few seconds' worth at a time
+const write = (what, more = {}) => { waiting.push({ id, t: Math.round(performance.now()), line, clip: list[at] && list[at].name.slice(0, 6), what, ...more }); };
+const send = () => { if (waiting.length) navigator.sendBeacon('/log', new Blob([JSON.stringify(waiting.splice(0))], { type: 'text/plain' })); };
+setInterval(send, 2000); addEventListener('pagehide', send); document.addEventListener('visibilitychange', () => { write(document.hidden ? 'went away' : 'came back', { facts: els[at] && els[at].facts() }); send(); });
+addEventListener('error', e => write('error', { why: String(e.message), at: `${e.filename}:${e.lineno}` })); addEventListener('unhandledrejection', e => write('error', { why: String(e.reason) }));
+write('opened', { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dots: devicePixelRatio, managed: 'ManagedMediaSource' in self, frames: 'requestVideoFrameCallback' in HTMLVideoElement.prototype });
+const root = new URL('..', location.href).pathname;
+const give = c => { const p = LINES[line] ? '/' + LINES[line] : '', base = `${p}${root}clips/${c.name}/`; return { index: base + 'index.json', plain: base + 'plain.mp4', moments: c.moments, label: c.label }; };
+const secs = ms => (ms / 1000).toFixed(ms < 995 ? 2 : 1) + ' s';
+function paint() { $('#n').textContent = `${at + 1} of ${list.length}`; document.querySelectorAll('[name=line]').forEach(i => { i.checked = i.value === line; }); }
+function show(i) {
+  if (i === at || !els[i]) return;
+  const was = els[at]; at = i; $('#took').textContent = ''; paint();
+  was.stop(); write('next');
+  if (used) els[at].play();                                         // not in a tap: it may, because the <video> is the one that was tapped before
+  els[at + 1] && els[at + 1].ahead(2);
+}
+let settle; box.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(() => show(Math.round(box.scrollLeft / box.clientWidth)), 70); }, { passive: true });
+addEventListener('resize', () => { box.scrollLeft = at * box.clientWidth; });
+document.querySelectorAll('[name=line]').forEach(i => i.onchange = () => { line = i.value; localStorage.setItem('line', line); write('line'); els.forEach((e, k) => { e.video = give(list[k]); }); $('#took').textContent = ''; });
+list = (await (await fetch(root + 'clips/list.json')).json());
+els = list.map(c => {
+  const d = document.createElement('div'), v = document.createElement('flick-video'); v.setAttribute('fill', ''); v.video = give(c); d.append(v); box.append(d);
+  v.addEventListener('flick-note', e => { const n = e.detail; write(n.what, n); if (n.what === 'began') { $('#took').textContent = `moving after ${secs(n.took)}`; used = true; } if (n.what === 'jumped') $('#took').textContent = `there after ${secs(n.took)}`; });
+  v.addEventListener('flick-end', () => write('end')); v.addEventListener('flick-state', e => write('state', e.detail));
+  return v;
+});
+at = Math.max(0, list.findIndex(c => c.name.startsWith(q.get('clip') || '?'))); paint(); requestAnimationFrame(() => { box.scrollLeft = at * box.clientWidth; }); els[at + 1] && els[at + 1].ahead(1);
+window.els = els;
+</script></body></html>

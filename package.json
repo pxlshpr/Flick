@@ -1,0 +1,12 @@
+{
+  "name": "flick-video",
+  "version": "1.0.0",
+  "description": "A player for short videos: starts at once, jumps at once, and is moved with a strip of little pictures",
+  "private": true,
+  "type": "module",
+  "main": "flick.js",
+  "types": "flick.d.ts",
+  "exports": { ".": { "types": "./flick.d.ts", "default": "./flick.js" } },
+  "sideEffects": true,
+  "scripts": { "test": "node test/all.mjs" }
+}
