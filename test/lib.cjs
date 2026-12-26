@@ -9,6 +9,8 @@ let port, server;
 const darken = async c => { if (process.env.DARK) await c.addInitScript(`${fs.readFileSync(process.env.DARK, 'utf8').replaceAll('darkreader-lock', 'darkreader-none')};(() => { const go = () => { DarkReader.setFetchMethod(window.fetch); DarkReader.enable({ brightness: 100, contrast: 90, sepia: 10, immediateModify: true }); }; document.documentElement ? go() : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); go(); } }).observe(document, { childList: true }); })()`); };
 async function up() { if (port) return; server = await import('./serve.mjs'); server.place('/', ROOT); server.place('/clips', MADE); port = await server.listen(0); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/** Every fault a page speaks of, kept in the list. The darkening extension's own inline script, refused where a page has a Content-Security-Policy, isn't one. */
+const faults = (p, wrong) => { p.on('pageerror', e => wrong.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !(process.env.DARK && /Content Security Policy/.test(m.text()))) wrong.push(m.text()); }); };
 let lines = 0;
 /** One device with the test page open. how: { clip, line: '4000-250', query, as, out } */
 async function open(as, { clip = 'tall', line, query = '', out, reduced } = {}) {
@@ -35,4 +37,4 @@ async function open(as, { clip = 'tall', line, query = '', out, reduced } = {}) 
 const report = [];
 const say = (as, ok, what, more = '') => { report.push(ok); console.log(`${ok === null ? '     ' : ok ? 'ok   ' : 'WRONG'} ${as.padEnd(8)} ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const done = () => { server && server.shut(); const bad = report.filter(x => x === false).length; console.log(bad ? `${bad} wrong` : `all ${report.filter(x => x).length} well`); process.exitCode = bad ? 1 : 0; };
-module.exports = { open, darken, wait, say, done, up, AS, ROOT, MADE, get port() { return port; } };
+module.exports = { open, darken, faults, wait, say, done, up, AS, ROOT, MADE, get port() { return port; } };

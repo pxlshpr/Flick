@@ -5,7 +5,8 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Flick">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <!-- A page to show the player off, made to be recorded on a phone: the colours of the picture light the whole page, and every touch is seen (a recording doesn't show
-     them). demo/films.py makes the films. ?touches=off hides the touches, ?film=sea opens one. The button at the top right makes the line slow. -->
+     them) when it is opened from the Home Screen or on the private network. demo/films.py makes the films, demo/publish.mjs puts the page on the internet.
+     ?touches=on or off, ?film=sea opens one. The button at the top right makes the line slow. -->
 <style>
   :root { --night: #0c0a0f; --ink: #f7f4fa; --soft: #aaa3b5; --accent: #ff6f91; color-scheme: dark }
   * { box-sizing: border-box } button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation }
@@ -46,35 +47,55 @@
   .finger::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid; opacity: .85; animation: down .2s cubic-bezier(.2, .8, .3, 1) }
   .finger.off::before, .finger.off::after { opacity: 0; transform: scale(1.55); transition: opacity .32s, transform .32s cubic-bezier(.2, .7, .3, 1) }
   @keyframes down { from { transform: scale(1.7); opacity: 0 } }
-  @media (prefers-reduced-motion: reduce) { #glow, #line i { transition: none } }
-  @media (min-width: 900px) { header, footer { width: min(720px, 100%); margin: 0 auto } }
+  footer span { font-weight: 500; opacity: .72 }
+
+  /* a wide screen: the films stand side by side like phones on a table, the one in the middle is on */
+  .arrow { display: none }
+  @media (min-width: 900px) {
+    :root { --one: clamp(400px, 54dvh, 640px) }
+    header, footer { width: min(760px, 100%); margin: 0 auto }
+    #films::before, #films::after { content: ""; flex: 0 0 calc(50% - var(--one) / 2) }
+    #films > section { flex-basis: var(--one) }
+    flick-video::part(bar), flick-video::part(moments) { opacity: var(--near, 1) }
+    .arrow { position: fixed; z-index: 2; top: 44%; left: calc(50% - var(--one) / 2 - 42px); width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: grid; place-items: center; background-color: #211d28; color: var(--ink); box-shadow: 0 6px 24px rgb(0 0 0 / .4), inset 0 0 0 1px rgb(255 255 255 / .14); transition: opacity .25s, transform .18s cubic-bezier(.3, 1.4, .5, 1) }
+    .arrow.on { left: calc(50% + var(--one) / 2 + 42px) }
+    .arrow svg { width: 24px; height: 24px } .arrow:hover { transform: scale(1.08) } .arrow:active { transform: scale(.95) } .arrow:disabled { opacity: 0; pointer-events: none }
+    .arrow:focus-visible, #line:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+  }
+  @media (max-height: 520px) { footer { display: none } header { height: 38px } #films > section { padding: 2px 0 0 } flick-video { --flick-strip-height: 42px; --flick-gap: 8px } }
+  @media (prefers-reduced-motion: reduce) { #glow, #line i, .arrow { transition: none } }
 </style></head>
 <body>
 <canvas id="glow" width="200" height="434" aria-hidden="true"></canvas>
 <header><div id="titles"></div><button id="line" type="button" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="speed">Full speed</span></button></header>
 <main id="films"></main>
-<footer><p><img src="icon-180.png" alt="">Flick</p><div id="dots" aria-hidden="true"></div></footer>
+<button class="arrow" id="back" type="button" aria-label="The film before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
+<button class="arrow on" id="on" type="button" aria-label="The next film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button>
+<footer><p><img src="icon-180.png" alt="">Flick <span>a player for short videos</span></p><div id="dots" aria-hidden="true"></div></footer>
 <script type="module">
 import { FlickVideo } from '../flick.js';
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), box = $('#films'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const films = await (await fetch('clips/list.json')).json();
-let at = 0, used = false;
+const home = /^(100\.|127\.|localhost)/.test(location.hostname), alone = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone, wide = matchMedia('(min-width: 900px)');
+let at = 0, used = false, one = 1, tell = () => {};
 const give = f => ({ index: `clips/${f.name}/index.json`, moments: f.moments, label: f.title, width: 1080, height: 1920, seconds: f.seconds, first: `clips/${f.name}/first.jpg` });
 
 /* ----- the films, side by side ----- */
-const titles = [], dots = [], cards = [], els = films.map(f => {
-  const s = document.createElement('section'), d = document.createElement('div'), v = document.createElement('flick-video'), h = document.createElement('h1'), i = document.createElement('i');
+const titles = [], dots = [], cards = [], els = films.map((f, i) => {
+  const s = document.createElement('section'), d = document.createElement('div'), v = document.createElement('flick-video'), h = document.createElement('h1'), dot = document.createElement('i');
   v.setAttribute('fill', ''); v.setAttribute('run-up', '0'); v.style.setProperty('--flick-accent', f.accent); v.style.setProperty('--flick-on-accent', f.on); v.video = give(f);
-  d.append(v); s.append(d); box.append(s); h.textContent = f.title; $('#titles').append(h); $('#dots').append(i); titles.push(h); dots.push(i); cards.push(d);
+  s.addEventListener('click', e => { if (i !== at) { e.stopPropagation(); e.preventDefault(); go(i, true); } }, true);       // one that stands beside: a click anywhere on it brings it here
+  d.append(v); s.append(d); box.append(s); h.textContent = f.title; $('#titles').append(h); $('#dots').append(dot); titles.push(h); dots.push(dot); cards.push(d);
   v.addEventListener('flick-note', e => { if (e.detail.what === 'began') used = true; });
   v.addEventListener('flick-state', glowing);
   return v;
 });
 /** Everything that follows the push from one film to the next: the cards lean, the titles pass, the light changes over. */
 function lay() {
-  const x = box.scrollLeft / (box.clientWidth || 1);
+  const x = box.scrollLeft / one;
   films.forEach((_, i) => {
     const d = clamp(i - x, -1, 1), a = Math.abs(d);
+    cards[i].style.opacity = wide.matches ? 1 - .45 * a : 1; els[i].style.setProperty('--near', (1 - a).toFixed(3)); titles[i].setAttribute('aria-hidden', a > .5);
     cards[i].style.transform = a < .001 || calm ? 'none' : `rotateY(${(-26 * d).toFixed(2)}deg) scale(${(1 - .1 * a).toFixed(4)})`;
     titles[i].style.opacity = clamp(1 - a * 2.2, 0, 1); titles[i].style.transform = `translateX(${(d * 90).toFixed(1)}px)`;
     dots[i].style.opacity = (.3 + .7 * (1 - a)).toFixed(3); dots[i].style.width = `${(8 + 18 * (1 - a)).toFixed(1)}px`;
@@ -83,11 +104,24 @@ function lay() {
 }
 function show(i) {
   if (i === at || !els[i]) return;
-  els[at].stop(); at = i; speed(); if (used) els[i].play(); arrive(i);
+  els[at].stop(); at = i; speed(); if (used) els[i].play(); arrive(i); ends();
   els[i + 1] && els[i + 1].ahead(2);
 }
-let settle; box.addEventListener('scroll', () => { requestAnimationFrame(lay); clearTimeout(settle); settle = setTimeout(() => show(Math.round(box.scrollLeft / box.clientWidth)), 60); }, { passive: true });
-addEventListener('resize', () => { box.scrollLeft = at * box.clientWidth; lay(); });
+/** To another film, because somebody asked for it: it begins while it is on its way. */
+let heading = null, since = 0;
+function go(i, play) { if (!els[i] || i === at) return; if (play) used = true; heading = i; since = performance.now(); show(i); box.scrollTo({ left: i * one, behavior: calm ? 'auto' : 'smooth' }); }
+const ends = () => { $('#back').disabled = !at; $('#on').disabled = at === els.length - 1; };
+$('#back').onclick = () => go(at - 1); $('#on').onclick = () => go(at + 1);
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(at + (e.key === 'ArrowRight' ? 1 : -1)); }
+  else if (e.key === ' ' && [document.body, box].includes(e.target)) { e.preventDefault(); used = true; els[at].toggle(); }
+});
+let settle; const settled = () => { const i = Math.round(box.scrollLeft / one); if (heading !== null && i !== heading && performance.now() - since < 1500) { settle = setTimeout(settled, 80); return; } heading = null; show(i); };
+box.addEventListener('scroll', () => { requestAnimationFrame(lay); clearTimeout(settle); settle = setTimeout(settled, 60); }, { passive: true });
+for (const e of ['touchstart', 'wheel']) box.addEventListener(e, () => { heading = null; }, { passive: true });
+const measure = () => { one = box.firstElementChild.offsetWidth || 1; box.style.scrollSnapType = 'none'; box.scrollLeft = at * one; box.style.scrollSnapType = ''; lay(); };
+addEventListener('resize', measure);
 
 /** The first time a film is seen its strip rolls out, and its moments come up one after the other. */
 const met = new Set();
@@ -111,7 +145,7 @@ function shine(t) {
   if (beat.all > 90) { if (beat.late > beat.all * .2) pace = Math.min(pace * 1.6, 260); tell({ what: 'smooth', pictures: beat.all, late: beat.late, pace: Math.round(pace), state: els[at].state }); beat.all = beat.late = 0; }      // a phone that can't keep up gets less of it
   if (t - last > pace) {
     last = t;
-    const x = box.scrollLeft / (box.clientWidth || 1), i = clamp(Math.floor(x), 0, els.length - 1), f = x - i, a = picture(els[i]), b = f > .01 && els[i + 1] && picture(els[i + 1]);
+    const x = box.scrollLeft / one, i = clamp(Math.floor(x), 0, els.length - 1), f = x - i, a = picture(els[i]), b = f > .01 && els[i + 1] && picture(els[i + 1]);
     try {
       if (a) { m.globalAlpha = 1; m.drawImage(a, 0, 0, 200, 434); } if (b) { m.globalAlpha = clamp(f, 0, 1); m.drawImage(b, 0, 0, 200, 434); }
       if (a || b) { g.globalAlpha = document.body.classList.contains('lit') ? .26 : 1; g.drawImage(mix, 0, 0); document.body.classList.add('lit'); }      // a little of the new one at a time: it flows
@@ -143,22 +177,24 @@ $('#line').onclick = () => {
 /** Just a little faster than the film itself needs, so it plays on once it has begun, and every jump has to be waited for. */
 const speed = async () => { const f = films[at]; f.rate ||= (async () => { const i = await (await fetch(`clips/${f.name}/index.json`)).json(); return i.pieces.bytes.reduce((a, b) => a + b, 0) / i.seconds / 1000; })(); pipe.rate = await f.rate * 1.35; };
 
-/* ----- on the private network it writes down how it went, for the one who made it to read ----- */
+/* [home] ----- on the private network it writes down how it went, for the one who made it to read. None of this goes on the internet: publish.mjs leaves it out ----- */
+if (home) {
 const said = []; let post = 0;
-function tell(what) {
-  if (!/^(100\.|127\.|localhost)/.test(location.hostname)) return;
-  said.push({ page: 'demo', film: films[at].name, slow: pipe.slow, alone: matchMedia('(display-mode: standalone)').matches, ...(said.told ? {} : { phone: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio], pieces: 'ManagedMediaSource' in self ? 'managed' : 'MediaSource' in self }), ...what }); said.told = true;
+tell = what => {
+  said.push({ page: 'demo', film: films[at].name, slow: pipe.slow, alone, ...(said.told ? {} : { phone: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio], pieces: 'ManagedMediaSource' in self ? 'managed' : 'MediaSource' in self }), ...what }); said.told = true;
   clearTimeout(post); post = setTimeout(() => fetch('/log', { method: 'POST', body: JSON.stringify(said.splice(0)) }).catch(() => {}), 1500);
-}
+};
 els.forEach(v => v.addEventListener('flick-note', e => tell(e.detail)));
 addEventListener('error', e => tell({ what: 'error', why: String(e.message) }));
+}
+/* [/home] */
 
 /* ----- every touch is seen ----- */
-if (q.get('touches') !== 'off') {
+if (q.has('touches') ? q.get('touches') !== 'off' : home || alone) {
   const fingers = new Map(), put = (id, x, y) => { let f = fingers.get(id); if (!f) { f = document.createElement('i'); f.className = 'finger'; document.body.append(f); fingers.set(id, f); } f.style.transform = `translate(${x}px, ${y}px)`; }, lift = id => { const f = fingers.get(id); if (!f) return; fingers.delete(id); f.classList.add('off'); setTimeout(() => f.remove(), 340); }, how = { capture: true, passive: true };
   for (const e of ['touchstart', 'touchmove']) addEventListener(e, t => { for (const x of t.changedTouches) put(x.identifier, x.clientX, x.clientY); }, how);
   for (const e of ['touchend', 'touchcancel']) addEventListener(e, t => { for (const x of t.changedTouches) lift(x.identifier); }, how);
 }
 
-at = Math.max(0, films.findIndex(f => f.name === q.get('film'))); box.scrollLeft = at * box.clientWidth; lay(); arrive(at); els[at + 1] && els[at + 1].ahead(1); window.els = els; window.ready = true;
+at = Math.max(0, films.findIndex(f => f.name === q.get('film'))); measure(); ends(); arrive(at); els[at + 1] && els[at + 1].ahead(1); window.els = els; window.ready = true;
 </script></body></html>
