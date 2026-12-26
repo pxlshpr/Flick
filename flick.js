@@ -264,7 +264,7 @@ class Feed {
       if (store.here[next]) { if (this.add(store.here[next])) this.fed.add(next); return; }
       const some = store.since(next, 0);
       if (some && some.length > 6000 && store.at[next] - this.t < 1.5) {            // the one that is waited for is handed over as it comes
-        if (this.add(some)) this.half = { n: next, at: some.length, last: now() };
+        if (this.add(some)) { if (some.length < store.index.pieces.bytes[next]) this.half = { n: next, at: some.length, last: now() }; else this.fed.add(next); }      // its last byte is here a moment before its end is told
         return;
       }
     }

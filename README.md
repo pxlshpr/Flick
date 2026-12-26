@@ -154,16 +154,18 @@ bash test/react.sh                        # the React example: its types, and pl
 
 [`try/`](try/index.html) is a page for a real phone: `node test/serve.mjs --port 8536 --host YOUR_IP --at /=. --at /clips=DIR --log log.jsonl`, with `DIR` full of copies and a `list.json` of `[{ "name", "label", "moments" }]`. It has a switch for the line and writes how long everything took into the log.
 
-[`demo/`](demo/index.html) is a page to show it off, on the internet at **https://flickplayer.vercel.app**: four little films, the light of the picture on the whole page, a button that makes the line slow. It is made to be recorded on a phone as well: opened from the Home Screen (Share › Add to Home Screen) it has no browser's bars and shows every touch as a white dot. `?touches=on` or `off` says so by hand, `?film=sea` opens one of them. On a computer there are arrows, the keys ← → and space, and the films beside can be clicked.
+[`demo/`](demo/index.html) is a page to show it off, on the internet at **https://pxlshpr.app/flick**: four little films, the light of the picture on the whole page, a button that makes the line slow. It is made to be recorded on a phone as well: opened from the Home Screen (Share › Add to Home Screen) it has no browser's bars and shows every touch as a white dot. `?touches=on` or `off` says so by hand, `?film=sea` opens one of them. On a computer there are arrows, the keys ← → and space, and the films beside can be clicked.
 
 ```sh
 python3 demo/films.py DIR                                       # cuts the four films out of free clips and makes their copies. It says which clips to put in DIR/src by hand
 node test/serve.mjs --port 8536 --host YOUR_IP --at /=. --at /demo/clips=DIR/made      # then http://YOUR_IP:8536/demo/ on the phone
 node demo/card.cjs http://YOUR_IP:8536/demo/ DIR/made/card.jpg  # the picture that goes with a shared link
-node demo/publish.mjs DIR/made SITE https://flickplayer.vercel.app --deploy            # packs it, looks through all of it for private words, sends it
-node test/demopage.cjs https://flickplayer.vercel.app/ OUT      # as a phone, with pictures; test/demowide.cjs as a computer, test/livetimes.cjs for how quick it is from here
+node demo/publish.mjs DIR/made SITE https://pxlshpr.app/flick   # packs it, looks through all of it for private words, and puts it in the website's folder: SITE/flick
+python3 demo/homecard.py DIR/made SITE/flick-strip.svg          # the little moving strip on the card that leads there from the site's home page
 ```
 
-- What goes out is one packed script and the films, 17 MB for all four; no visitor is counted and nothing is written down. `SITE` is a folder outside this repository, linked once with `vercel link --project flickplayer`; words that must never be in it go in `DIR/private-words.txt`, a line each.
+- The site is `pxlshpr-website`, a public repository, sent out by hand from what is committed there: commit `flick/`, then `git archive HEAD | tar -x -C NEW_EMPTY_FOLDER`, and in that folder `vercel link --project pxlshpr --yes` and `vercel deploy --prod --yes`. How it is served (what may be kept for good, and that the page can reach nothing but its own address) is in the site's `vercel.json`.
+- Then try it where it is: `node test/demopage.cjs https://pxlshpr.app/flick OUT` as a phone, with pictures, `test/demowide.cjs` as a computer, `test/livetimes.cjs` for how quick it is from here.
+- What goes out is one packed script and the films, 17 MB for all four; no visitor is counted and nothing is written down. Words that must never be in it go in `DIR/private-words.txt`, a line each.
 - The free plan has 100 GB a month for all of the account's sites together. That is some 6,000 people who watch all four films.
 - On a slow line a film's weight is what tells: these have 1.4 to 2.3 Mbit/s. In the first cut they had nearly three times that, and an iPhone took 0.7 s to the first picture.

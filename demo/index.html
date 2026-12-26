@@ -37,9 +37,14 @@
   flick-video::part(film), flick-video::part(toggle) { border-radius: 15px }
   flick-video::part(big) { background-color: #fff; color: #17121d }
 
-  footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 8px 20px 0; font-size: 15px; font-weight: 750; letter-spacing: .01em }
-  footer p { display: flex; align-items: center; gap: 8px; margin: 0 } footer img { width: 20px; height: 20px; border-radius: 6px }
-  #dots { display: flex; gap: 5px } #dots i { width: 22px; height: 6px; border-radius: 3px; background-color: currentColor; transform-origin: 50% 50%; opacity: .3 }
+  /* what it is, and whose */
+  footer { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 20px 0; font-size: 14px; line-height: 18px; font-weight: 550; letter-spacing: .01em }
+  footer img { flex: none; width: 34px; height: 34px; border-radius: 9px } footer p { flex: 1; min-width: 0; margin: 0; white-space: nowrap } footer b { font-weight: 750 }
+  footer a { position: relative; color: inherit; font-weight: 750; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .42); text-decoration-thickness: 1.5px; text-underline-offset: 3px }
+  footer a::after { content: ""; position: absolute; inset: -12px -14px -14px }      /* a thumb is wider than a line of words */
+  footer a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px }
+  @media (max-width: 350px) { #dots { display: none !important } #titles h1 { font-size: 19px } }
+  #dots { flex: none; display: flex; gap: 5px } #dots i { width: 22px; height: 6px; border-radius: 3px; background-color: currentColor; transform-origin: 50% 50%; opacity: .3 }
 
   /* where the fingers are */
   .finger { position: fixed; left: -27px; top: -27px; width: 54px; height: 54px; z-index: 9; pointer-events: none; color: #fff }
@@ -47,7 +52,6 @@
   .finger::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid; opacity: .85; animation: down .2s cubic-bezier(.2, .8, .3, 1) }
   .finger.off::before, .finger.off::after { opacity: 0; transform: scale(1.55); transition: opacity .32s, transform .32s cubic-bezier(.2, .7, .3, 1) }
   @keyframes down { from { transform: scale(1.7); opacity: 0 } }
-  footer span { font-weight: 500; opacity: .72 }
 
   /* a wide screen: the films stand side by side like phones on a table, the one in the middle is on */
   .arrow { display: none }
@@ -71,7 +75,7 @@
 <main id="films"></main>
 <button class="arrow" id="back" type="button" aria-label="The film before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
 <button class="arrow on" id="on" type="button" aria-label="The next film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button>
-<footer><p><img src="icon-180.png" alt="">Flick <span>a player for short videos</span></p><div id="dots" aria-hidden="true"></div></footer>
+<footer><img src="icon-180.png" alt=""><p><b>Flick</b>, a player for short videos<br>by <a href="https://pxlshpr.app/">Ahmed Ragheb Khalaf</a></p><div id="dots" aria-hidden="true"></div></footer>
 <script type="module">
 import { FlickVideo } from '../flick.js';
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), box = $('#films'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a, b) => Math.min(b, Math.max(a, x));

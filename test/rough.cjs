@@ -103,6 +103,18 @@ const tests = {
     await hide(false); await wait(300); const b = await d.facts(); say(as, b.state === 'pause' && Math.abs(a.at - b.at) < .1, 'and waits where it was', [b.state, b.at]);
     await d.tap('.big'); const back = await d.until(() => v.state === 'play', 5000); say(as, back != null && await moves(d), 'a tap, and it goes on', { after: back });
   },
+  async 'a quick line whose ends are told late'(d, as) {
+    // the last byte of a piece is here a moment before the line says that this was all: nothing more may be waited for, and nothing that has come may lie beside the <video>
+    await d.p.evaluate(() => {
+      const real = FlickVideo.line.fetch; FlickVideo.line.fetch = async (u, h) => {
+        const r = await real(u.replace(/\/line-[^/]+/, ''), h); if (!/\.m4s/.test(u)) return r; const all = new Uint8Array(await r.arrayBuffer()); let told = 0;
+        return new Response(new ReadableStream({ async pull(c) { if (!told++) return c.enqueue(all); await new Promise(r => setTimeout(r, 12)); c.close(); } }, { highWaterMark: 0 }));
+      };
+      const l = FlickVideo.line; [...l.running].forEach(j => l.drop(j)); l.stores.forEach(s => { s.here = []; }); Object.assign(l, { reply: 5, rate: 20000 });      // what was coming over the slow line is let go
+    });
+    await d.notes(); await d.tap('.big'); await d.until(() => v.facts().here === 1, 20000); const soon = await d.until(() => v.facts().fed.length === v.facts().pieces.length, 400); say(as, soon != null, 'all that has come is with the <video>', soon ?? await d.p.evaluate(() => `${v.facts().fed.length} of ${v.facts().pieces.length}`));
+    await d.until(() => v.facts().at > 2.5, 9000); const n = (await d.notes()).filter(x => x.what === 'went on' || (x.e === 'state' && x.state === 'wait' && x.at > .2)); say(as, !n.length, 'and it plays its first seconds without a stop', n);
+  },
   async 'the phone takes back what it was given'(d, as) {
     await d.tap('.big'); await d.until(() => v.facts().here === 1, 40000);
     await d.p.evaluate(async () => { const f = v._feed, b = f.buffer; while (b.updating) await new Promise(r => setTimeout(r, 5)); if (f.source.readyState === 'ended') { b.appendWindowEnd = Infinity; } b.remove(8, 20); await new Promise(r => b.addEventListener('updateend', r, { once: true })); f.check(); });

@@ -1,6 +1,6 @@
-// The demo page while it is used, with pictures: node test/demopage.cjs ADDRESS OUT_DIR [iphone,pixel]. On the private network it writes down how it went; on the internet it must write nothing, and ask nobody but its own address.
+// The demo page while it is used, with pictures: node test/demopage.cjs ADDRESS OUT_DIR [iphone,pixel]. As it is in the repository it writes down how it went; packed for the internet it must write nothing, and ask nobody but its own address.
 const { webkit, chromium } = require(process.env.PLAYWRIGHT || 'playwright-core'), { wait, say, done, darken, faults } = require('./lib.cjs');
-const at = process.argv[2], out = process.argv[3] || '/tmp/flick-demo-look', only = (process.argv[4] || 'iphone,pixel').split(','), home = /^http:\/\/(100\.|127\.|localhost)/.test(at);
+const at = process.argv[2], out = process.argv[3] || '/tmp/flick-demo-look', only = (process.argv[4] || 'iphone,pixel').split(',');
 const AS = { iphone: [webkit, 440, 956, 3], safari: [webkit, 402, 700, 3], pixel: [chromium, 412, 915, 2.6] };
 require('fs').mkdirSync(out, { recursive: true });
 Promise.all(only.map(async as => {
@@ -18,7 +18,7 @@ Promise.all(only.map(async as => {
     await p.evaluate(() => { const f = document.querySelector('#films'); f.style.scrollSnapType = 'none'; f.scrollLeft = f.clientWidth * .42; }); await wait(350); await shot('5-between'); await p.evaluate(() => { const f = document.querySelector('#films'); f.scrollLeft = f.clientWidth; f.style.scrollSnapType = ''; }); const n = await until(() => els[1].state === 'play'); await wait(1500); await shot('6-next'); say(as, n != null, 'the next one plays by itself', n);
     await p.touchscreen.tap(width - 70, 40 + (as === 'iphone' ? 0 : 0)); await wait(500); const slow = await p.evaluate(() => document.body.classList.contains('slow')); say(as, slow, 'the button makes the line slow'); await shot('7-slow'); await tap(1, '.big'); const u = await until(() => els[1].state === 'play'); await wait(700); await tap(1, '.moment', 2); await wait(620); await shot('8-waits'); const f = await p.evaluate(() => els[1].facts()); const j = await until(() => els[1].state === 'play'); await wait(500); await shot('9-there'); say(as, u != null && j != null, 'and it plays and jumps on it', { begins: u, said: f.says, jumped: j });
     await wait(5000); const w = await p.evaluate(() => els[1].facts()); say(as, w.state === 'play' || w.state === 'end', 'and goes on without a stop', [w.state, w.at]);
-    say(as, !wrong.length, 'nothing went wrong', wrong); await wait(1700); const sm = said.filter(x => x.what === 'smooth'); if (home) say(as, sm.length > 2 && !!said[0].phone, 'what it wrote down: pictures shown late, of how many', sm.map(x => `${x.late}/${x.pictures} ${x.state} ${x.pace}`).join(', ')); else say(as, !said.length, 'it writes nothing down', said.length);
+    say(as, !wrong.length, 'nothing went wrong', wrong); await wait(1700); const sm = said.filter(x => x.what === 'smooth'); const home = await p.evaluate(() => !!document.querySelector('script[type=module]:not([src])')); if (home) say(as, sm.length > 2 && !!said[0].phone, 'what it wrote down: pictures shown late, of how many', sm.map(x => `${x.late}/${x.pictures} ${x.state} ${x.pace}`).join(', ')); else say(as, !said.length, 'it writes nothing down', said.length);
     say(as, !others.length, 'it asks nobody but its own address', others.slice(0, 4));
   } catch (e) { say(as, false, String(e).slice(0, 500), wrong); } finally { await b.close(); }
 })).then(done);
