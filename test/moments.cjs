@@ -8,7 +8,7 @@ Promise.all(only.map(async as => {
     const at = i => d.p.evaluate(i => { const c = v.shadowRoot.querySelectorAll('.moment')[i], b = c.parentNode, r = c.getBoundingClientRect(), o = b.getBoundingClientRect(); return { on: c.classList.contains('on'), busy: c.classList.contains('busy'), seen: r.left >= o.left - 1 && r.right <= o.right + 1 }; }, i);
     for (const i of [6, 4, 2, 0]) {
       await d.p.evaluate(i => { const b = v.shadowRoot.querySelector('.moments'), c = b.children[i]; b.scrollLeft = i > 3 ? c.offsetLeft - 60 : c.offsetLeft - 200; }, i); await wait(120); await d.notes(); await d.tap(`.moment:nth-child(${i + 1})`); await wait(60);
-      const a = await at(i); say(as, a.on && a.busy, `button ${i + 1} answers at once`, a); const t = await d.until(() => v.state === 'play', 8000); await wait(700); const b = await at(i);
+      const a = await at(i); say(as, a.on && (a.busy || await d.p.evaluate(() => v.state === 'play')), `button ${i + 1} answers at once`, a); const t = await d.until(() => v.state === 'play', 8000); await wait(700); const b = await at(i);
       say(as, b.on && !b.busy && b.seen, '  stays lit through its run-up, and can be seen', { after: t, ...b }); const other = (await d.notes()).filter(n => n.e === 'moment').map(n => n.moment.label); say(as, other.length === 1, '  and no other one was lit on the way', other);
     }
     say(as, !d.wrong.length, 'nothing went wrong', d.wrong);

@@ -103,7 +103,7 @@ Events on the element, which bubble:
 
 CSS variables, on the element or anything around it:
 
-`--flick-ground` (what words and buttons stand on), `--flick-ink`, `--flick-soft` (the times), `--flick-line`, `--flick-accent`, `--flick-on-accent`, `--flick-empty` (before there is a picture), `--flick-strip-height` (58px), `--flick-gutter` (space beside the strip; the picture goes to the edge), `--flick-gap`, `--flick-radius` (of the picture), `--flick-max-height`, `--flick-font`, `--flick-moment-font`.
+`--flick-ground` (what words and buttons stand on), `--flick-ink`, `--flick-soft` (the times), `--flick-line`, `--flick-accent`, `--flick-on-accent`, `--flick-empty` (before there is a picture), `--flick-strip-height` (58px), `--flick-strip-width` (680px, at most), `--flick-gutter` (space beside the strip; the picture goes to the edge), `--flick-gap`, `--flick-radius` (of the picture), `--flick-max-height`, `--flick-font`, `--flick-moment-font`.
 
 And parts, for anything else: `flick-video::part(moments) { display: none }`. They are `frame`, `first`, `big`, `says`, `sound`, `bar`, `toggle`, `strip`, `film`, `head`, `time`, `mark`, `moments`, `moment`.
 
@@ -140,7 +140,7 @@ A `<video>` with an address decides by itself what to fetch, in large requests, 
 
 ```sh
 npm i --no-save playwright-core && npx playwright-core install webkit chromium      # once
-node test/all.mjs                         # makes ten made-up clips, their copies, and runs everything (about 3 minutes)
+node test/all.mjs                         # makes ten made-up clips, their copies, and runs everything (about 2 minutes)
 node test/rough.cjs iphone cut            # one device, only the tests with that word
 ```
 

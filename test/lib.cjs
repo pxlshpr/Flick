@@ -1,5 +1,6 @@
 // What the tests share: the server with its poor lines, and a page with the player as a phone or a computer has it.
 // MADE is the folder with the made-up clips' copies (test/clips.sh, then make/flick.py). PLAYWRIGHT says where playwright-core is when it isn't installed here.
+// DARK=/path/to/darkreader.js darkens the page from the first moment, as an extension on somebody's phone does.
 const { webkit, chromium } = require(process.env.PLAYWRIGHT || 'playwright-core');
 const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..'), MADE = process.env.MADE || path.join(ROOT, 'test/made');
@@ -12,7 +13,9 @@ let lines = 0;
 async function open(as, { clip = 'tall', line, query = '', out, reduced } = {}) {
   await up();
   const [kind, width, height, scale, mobile] = AS[as], b = await kind.launch(kind === chromium ? { args: ['--mute-audio'] } : {});
-  const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, reducedMotion: reduced ? 'reduce' : 'no-preference' }), p = await c.newPage();
+  const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  if (process.env.DARK) await c.addInitScript(`${fs.readFileSync(process.env.DARK, 'utf8').replaceAll('darkreader-lock', 'darkreader-none')};(() => { const go = () => { DarkReader.setFetchMethod(window.fetch); DarkReader.enable({ brightness: 100, contrast: 90, sepia: 10, immediateModify: true }); }; document.documentElement ? go() : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); go(); } }).observe(document, { childList: true }); })()`);
+  const p = await c.newPage();
   const name = line && `line-${line}-${as}${++lines}`, at = `http://127.0.0.1:${port}`, wrong = [];
   p.on('pageerror', e => wrong.push(String(e))); p.on('console', m => m.type() === 'error' && wrong.push(m.text()));
   await p.goto(`${at}/test/page.html?clip=${clip}${name ? `&line=${name}` : ''}${query}`);

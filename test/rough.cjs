@@ -30,7 +30,7 @@ const tests = {
   },
   async 'a line that refuses, and one that hangs up'(d, as) {
     for (const how of ['refuse', 'lose']) {
-      await d.p.evaluate(() => v.play(0)); await d.until(() => v.state === 'play'); await d.line(how); await d.p.evaluate(() => v.jump(12)); await wait(900);
+      await d.p.evaluate(() => v.play(0)); await d.until(() => v.state === 'play'); await d.line(how); await d.p.evaluate(() => { const s = v._store; for (let n = 9; n < 20; n++) s.here[n] = undefined; v._feed.fed.forEach(n => n > 8 && v._feed.fed.delete(n)); v.jump(12); }); await wait(900);
       const f = await d.facts(); say(as, f.state === 'wait' && !!f.says, `${how}: it says what it is doing`, [f.state, f.says]);
       await wait(2500); await d.line('mend'); const back = await d.until(() => v.state === 'play', 12000); await wait(200); const r = await right(d);
       say(as, back != null && r.ok, `${how}: after that it gets there`, { after: back, ...r }); await d.p.evaluate(() => { v.stop(); FlickVideo.line.stores.forEach(s => { s.here = []; }); });
@@ -73,6 +73,17 @@ const tests = {
     // a slow one, as a hand does it: how many pictures a second?
     await d.p.mouse.move(s.x + 5, y); await d.p.mouse.down(); const began = Date.now(); for (let k = 0; k < 120; k++) { await d.p.mouse.move(s.x + 5 + k * (s.w - 10) / 120, y); await wait(Math.max(0, began + k * 16 - Date.now())); } const took = Date.now() - began; await d.p.mouse.up(); await wait(50);
     const m = (await d.notes()).find(n => n.what === 'dragged'), rate = Math.round(m.pictures / took * 1000); say(as, rate > 20, 'a slow drag over all of it: pictures a second', { rate, each: m.each, took });
+  },
+  async 'a phone that is slow to jump'(d, as) {
+    await d.tap('.big'); await d.until(() => v.facts().here === 1, 40000); const s = await d.spot('.film'), y = s.y + s.h / 2;
+    await d.p.evaluate(() => {                                       // every jump begins 160 ms late, and it is written down whether the soft picture is there
+      const x = v.shadowRoot.querySelector('video'), real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime'); let t;
+      Object.defineProperty(x, 'currentTime', { get() { return real.get.call(x); }, set(to) { clearTimeout(t); t = setTimeout(() => real.set.call(x, to), 160); }, configurable: true });
+      window.soft = []; const c = v.shadowRoot.querySelector('.frame > canvas'); window.softly = setInterval(() => soft.push(c.classList.contains('on') ? 1 : 0), 20);
+    });
+    await d.p.mouse.move(s.x + 5, y); await d.p.mouse.down(); await d.p.evaluate(() => { soft.length = 0; }); const began = Date.now(); for (let k = 0; k <= 60; k++) { await d.p.mouse.move(Math.round(s.x + 5 + k * (s.w * .7) / 60), y); await wait(Math.max(0, began + k * 20 - Date.now())); }
+    const soft = await d.p.evaluate(() => soft.splice(0)), turns = soft.slice(1).filter((x, i) => x !== soft[i]).length; say(as, soft.reduce((a, b) => a + b, 0) / soft.length > .8 && turns < 4, 'the soft pictures follow the finger, without a flicker', { share: +(soft.reduce((a, b) => a + b, 0) / soft.length).toFixed(2), turns });
+    await wait(700); const n = await d.shows(), f = await d.facts(), on = await d.p.evaluate(() => soft.at(-1)); say(as, on === 0 && Math.abs(n / FPS - f.at) < .05, 'and the real one is there when it rests', { picture: +(n / FPS).toFixed(2), at: +f.at.toFixed(2) }); await d.p.mouse.up();
   },
   async 'going away and coming back'(d, as) {
     const hide = on => d.p.evaluate(on => { Object.defineProperty(document, 'hidden', { value: on, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, on);

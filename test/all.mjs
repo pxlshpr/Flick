@@ -13,5 +13,6 @@ await run('made-up clips', 'bash', [t('clips.sh'), clips]);
 await run('their copies', py, [maker, clips, '--out', made]);
 await run('sound and picture together in every copy', py, [maker, 'check', made]);
 await Promise.all([run('rough treatment, iPhone', 'node', [t('rough.cjs'), 'iphone']), run('rough treatment, Pixel', 'node', [t('rough.cjs'), 'pixel']), run('moments', 'node', [t('moments.cjs')])]);
+await run('boxes, keyboard, calm motion, a row of players', 'node', [t('looks.cjs')]);
 await run('how long things take', 'node', [t('times.cjs')]);            // alone, so nothing else makes it look slow
 console.log(wrong.length ? `\nWRONG: ${wrong.join(', ')}` : '\nall well'); process.exit(wrong.length ? 1 : 0);
