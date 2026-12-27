@@ -19,7 +19,7 @@
 What it makes, for each video:
 
     index.json     what the player reads: size, length, the opening bytes, where each piece starts and how large it is
-    KEY-0.m4s …    the video itself in pieces of about a second, each beginning with a whole picture
+    NAME-0.m4s …   the video itself in pieces of about a second. Another copy has another NAME: store them for good
     strip.jpg      the little pictures of the strip
     first.jpg      the first picture, full size
     plain.mp4      the ordinary file: older iPhones, AirPlay, saving
@@ -329,8 +329,10 @@ def part(number, runs):
     return moof(at) + box('mdat', *(t['data'][where:where + n] for t, _, samples in runs for _, n, where, _ in samples))
 
 
-def cut(path, out, key):
+def cut(path, out):
     """The clean copy, cut into pieces in the folder out. Gives what the index says about them."""
+    with open(path, 'rb') as f:                                           # named after what is in them: whoever stores a piece can keep it for good
+        named = hashlib.sha256(HOW.encode() + f.read()).hexdigest()[:10]
     ts = tracks(path)
     video = next(t for t in ts if t['what'] == 'vide')
     sound = next((t for t in ts if t['what'] == 'soun' and t['samples']), None)
@@ -389,12 +391,12 @@ def cut(path, out, key):
                     runs.insert(0, (sound, mine[0][0], [((mine[j + 1][0] if j + 1 < len(mine) else mine[j][0] + mine[j][1]) - mine[j][0], mine[j][2], mine[j][3], True) for j in range(len(mine))]))
             data += part(n * 100 + k, runs)
         sizes.append(len(data))
-        with open(os.path.join(out, f'{key}-{n}.m4s'), 'wb') as f:
+        with open(os.path.join(out, f'{named}-{n}.m4s'), 'wb') as f:
             f.write(data)
     kinds = [codec(video['stsd'])] + ([codec(sound['stsd'])] if heard else [])
     place = lambda i: round(times[i] / rate, 3)
     return dict(w=w, h=h, seconds=round(seconds, 3), type=f'video/mp4; codecs="{", ".join(kinds)}"', open=base64.b64encode(head).decode(),
-                pieces=dict(name=key + '-{n}.m4s', at=[place(i) for i in starts], bytes=sizes), keys=[place(k) for k in keys])
+                pieces=dict(name=named + '-{n}.m4s', at=[place(i) for i in starts], bytes=sizes), keys=[place(k) for k in keys])
 
 
 # ---------- the strip and the first picture ----------
@@ -467,7 +469,7 @@ def make(src, out, side=720, crf=25, plain=True, first=True, strip=0, again=Fals
         about = look(src)
         clean = os.path.join(tmp, 'plain.mp4')
         copy(src, about, clean, side, crf, gentle, keys)
-        index = dict(flick=FORMAT, key=key, **cut(clean, tmp, key))
+        index = dict(flick=FORMAT, key=key, **cut(clean, tmp))
         pictures(clean, tmp, index, strip, first, gentle)
         if plain:
             index['plain'] = 'plain.mp4'

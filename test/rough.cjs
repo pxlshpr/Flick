@@ -1,6 +1,7 @@
 // Rough treatment: lines that break, wild fingers, going away and coming back. Never stuck, and never silent about it.
 //   node test/rough.cjs [iphone,pixel] [words of the tests to run]
-const { open, wait, say, done } = require('./lib.cjs'), only = (process.argv[2] || 'iphone,pixel').split(','), some = process.argv.slice(3);
+const fs = require('fs'), os = require('os'), path = require('path');
+const { open, wait, say, done, up, MADE } = require('./lib.cjs'), only = (process.argv[2] || 'iphone,pixel').split(','), some = process.argv.slice(3);
 const FPS = 60;                                                     // of the clip called tall
 /** The picture on the screen is the one that belongs to the second it says it is at. */
 const right = async (d, slack = .12) => { const [n, f] = [await d.shows(), await d.facts()]; return { ok: n != null && Math.abs(n / FPS - f.at) < slack, picture: n == null ? null : +(n / FPS).toFixed(2), at: +f.at.toFixed(2), state: f.state }; };
@@ -146,6 +147,23 @@ const tests = {
   async 'broken pieces'(d, as) {
     await d.p.evaluate(() => { const fetch = FlickVideo.line.fetch; FlickVideo.line.fetch = async (u, h) => /-5\.m4s/.test(u) ? new Response(new Uint8Array(await (await fetch(u, h)).arrayBuffer()).map((x, i) => i % 7 ? x : 0)) : fetch(u, h); });
     await d.p.evaluate(() => v.play(4.2)); await wait(4000); const f = await d.facts(); const m = await moves(d); say(as, m || f.state === 'end', 'a piece that is rubbish: it goes over to the ordinary file, or past it', { state: f.state, kind: f.kind, at: f.at });
+  },
+  async 'a copy that was made again'(d, as) {
+    // the browser has stored the pieces of the old one, and the new ones have the same names (as they had until 1.0)
+    const from = path.join(MADE, 'uneven'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flick-kept-')), { server } = await up();
+    fs.cpSync(from, dir, { recursive: true }); server.place(`/kept/${path.basename(dir)}`, dir); const at = `/kept/${path.basename(dir)}/`;
+    const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')), file = n => path.join(dir, index.pieces.name.replace('{n}', n)), old = d.p;
+    try {
+      const go = async p => { await p.goto(`http://127.0.0.1:${(await up()).port}/test/page.html`); await p.waitForFunction(() => window.ready); await p.evaluate(at => { v.src = at; }, at); await p.evaluate(() => v.play()); };
+      await go(d.p); await d.until(() => v.facts().here === 1);
+      index.pieces.bytes = index.pieces.bytes.map((_, n) => { fs.appendFileSync(file(n), Buffer.concat([Buffer.from([0, 0, 0, 8 + n]), Buffer.from('free'), Buffer.alloc(n)])); return fs.statSync(file(n)).size; });
+      fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index));
+      d.p = await d.p.context().newPage(); await go(d.p); const t = await d.until(() => v.facts().at > 1 && v.facts().here === 1, 8000), f = await d.facts();
+      say(as, t != null && f.kind === 'pieces', 'pieces of the old one lie in the browser: it asks past them, and plays', { after: t, kind: f.kind, at: f.at });
+      await d.p.close(); fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ ...index, pieces: { ...index.pieces, bytes: index.pieces.bytes.map(b => b + 5) } }));
+      d.p = await old.context().newPage(); await go(d.p); const u = await d.until(() => v.facts().at > 1, 15000), g = await d.facts();
+      say(as, u != null && g.kind === 'plain', 'the index and the pieces do not belong together at all: it plays the ordinary file', { after: u, kind: g.kind });
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   },
 };
 const jobs = [];

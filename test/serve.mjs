@@ -40,7 +40,9 @@ const server = http.createServer(async (q, a) => {
   let url = decodeURIComponent(new URL(q.url, 'http://x').pathname), line = null, gone = false;
   const over = new Promise(r => a.on('close', () => { gone = true; r(); }));
   a.on('error', () => {}); q.on('error', () => {});
-  const heads = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Timing-Allow-Origin': '*' };
+  // as a real host would have it: a piece may be stored for good. Everywhere else nothing is, so that a test measures the line
+  const kept = /^\/kept\/.*\.m4s$/.test(url) ? 'public, max-age=31536000, immutable' : 'no-store';
+  const heads = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': kept, 'Timing-Allow-Origin': '*' };
   const say = (code, words = '', more = {}) => { a.writeHead(code, { ...heads, 'Content-Type': 'text/plain', ...more }); a.end(words); };
   if (q.method === 'OPTIONS') return say(204, '', { 'Access-Control-Allow-Headers': 'Range, Content-Type', 'Access-Control-Max-Age': '86400' });
   const m = /^\/(line-\d+-\d+(?:-[\w.]+)?)(\/.*)$/.exec(url);

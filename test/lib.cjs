@@ -20,14 +20,15 @@ async function phone(as, { out, reduced } = {}) {
   await darken(c);
   const p = await c.newPage();
   const wrong = []; p.on('pageerror', e => wrong.push(String(e))); p.on('console', m => m.type() === 'error' && wrong.push(m.text()));
-  const spot = async q => p.evaluate(q => { const r = v.shadowRoot.querySelector(q).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, q);
-  return { p, b, as, wrong, spot, mobile,
-    facts: () => p.evaluate(() => v.facts()), notes: () => p.evaluate(() => notes.splice(0)),
-    tap: async q => { const r = await spot(q), x = r.x + r.w / 2, y = r.y + r.h / 2; mobile ? await p.touchscreen.tap(x, y) : await p.mouse.click(x, y); },
-    until: async (f, most = 15000, arg) => { const t = Date.now(); try { await p.waitForFunction(f, arg, { timeout: most, polling: 30 }); return Date.now() - t; } catch { return null; } },
+  const spot = async q => d.p.evaluate(q => { const r = v.shadowRoot.querySelector(q).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, q);
+  const d = { p, b, as, wrong, spot, mobile,
+    facts: () => d.p.evaluate(() => v.facts()), notes: () => d.p.evaluate(() => notes.splice(0)),
+    tap: async q => { const r = await spot(q), x = r.x + r.w / 2, y = r.y + r.h / 2; mobile ? await d.p.touchscreen.tap(x, y) : await d.p.mouse.click(x, y); },
+    until: async (f, most = 15000, arg) => { const t = Date.now(); try { await d.p.waitForFunction(f, arg, { timeout: most, polling: 30 }); return Date.now() - t; } catch { return null; } },
     // which picture is on the screen, by the squares along its top; null when they can't be read
-    shows: () => p.evaluate(() => { const x = v.shadowRoot.querySelector('video'); if (!x || x.readyState < 2) return null; const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), k = x.videoWidth > x.videoHeight ? 32 : 32 * x.videoWidth / 464; c.width = x.videoWidth; c.height = Math.ceil(k); g.drawImage(x, 0, 0); let n = 0; for (let b = 0; b < 13; b++) if (g.getImageData((b + .5) * k, k / 2, 1, 1).data[0] > 128) n += 1 << b; return n; }),
-    shot: n => out && (fs.mkdirSync(out, { recursive: true }), p.screenshot({ path: `${out}/${as}-${n}.png` })), close: () => b.close() };
+    shows: () => d.p.evaluate(() => { const x = v.shadowRoot.querySelector('video'); if (!x || x.readyState < 2) return null; const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), k = x.videoWidth > x.videoHeight ? 32 : 32 * x.videoWidth / 464; c.width = x.videoWidth; c.height = Math.ceil(k); g.drawImage(x, 0, 0); let n = 0; for (let b = 0; b < 13; b++) if (g.getImageData((b + .5) * k, k / 2, 1, 1).data[0] > 128) n += 1 << b; return n; }),
+    shot: n => out && (fs.mkdirSync(out, { recursive: true }), d.p.screenshot({ path: `${out}/${as}-${n}.png` })), close: () => b.close() };
+  return d;
 }
 /** One device with the test page open. how: { clip, line: '4000-250', query, out } */
 async function open(as, { clip = 'tall', line, query = '', ...how } = {}) {

@@ -1,12 +1,90 @@
 {
   "name": "flick-video",
   "version": "1.0.0",
-  "description": "A player for short videos: starts at once, jumps at once, and is moved with a strip of little pictures",
-  "private": true,
+  "description": "A web player for short videos. Starts at once, jumps at once, and is moved with a strip of little pictures. One file, no dependencies.",
+  "license": "MIT",
+  "author": "Ahmed Ragheb Khalaf (https://pxlshpr.app)",
+  "homepage": "https://pxlshpr.app/flick",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pxlshpr/Flick.git"
+  },
+  "bugs": "https://github.com/pxlshpr/Flick/issues",
+  "keywords": [
+    "video",
+    "player",
+    "video-player",
+    "web-component",
+    "custom-element",
+    "short-video",
+    "vertical-video",
+    "scrubbing",
+    "filmstrip",
+    "media-source",
+    "managed-media-source",
+    "react",
+    "nextjs"
+  ],
   "type": "module",
-  "main": "flick.js",
-  "types": "flick.d.ts",
-  "exports": { ".": { "types": "./flick.d.ts", "default": "./flick.js" } },
-  "sideEffects": true,
-  "scripts": { "test": "node test/all.mjs" }
+  "main": "./flick.js",
+  "module": "./flick.js",
+  "types": "./flick.d.ts",
+  "exports": {
+    ".": {
+      "types": "./flick.d.ts",
+      "default": "./flick.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
+    },
+    "./make": {
+      "types": "./make/flick.d.mts",
+      "default": "./make/flick.mjs"
+    },
+    "./flick.js": "./flick.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "flick": "make/flick.mjs"
+  },
+  "files": [
+    "flick.js",
+    "flick.d.ts",
+    "react.js",
+    "react.d.ts",
+    "make/flick.mjs",
+    "make/flick.d.mts",
+    "make/flick.py",
+    "docs/*.md",
+    "llms.txt",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": [
+    "./flick.js",
+    "./react.js"
+  ],
+  "engines": {
+    "node": ">=18.11"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "try": "node test/serve.mjs --at /=. --at /clips=test/made",
+    "test": "node test/all.mjs",
+    "test:quick": "node test/all.mjs quick",
+    "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,json,yml}\""
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.6.0",
+    "typescript": "^5.9.0"
+  }
 }

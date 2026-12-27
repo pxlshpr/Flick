@@ -281,6 +281,8 @@ const line = {
       const r = await this.fetch(store.address(n), {
         signal: job.stop.signal,
         priority: this.running.size === 1 ? 'high' : 'auto',
+        // what the browser has stored may be a piece of an older copy
+        cache: store.tries[n] ? 'reload' : 'default',
         ...store.how,
       });
       if (!r.ok) throw Object.assign(new Error(`answered ${r.status}`), { status: r.status });
@@ -303,7 +305,7 @@ const line = {
         job.had = all.length;
       }
       if (job.dropped) return;
-      if (job.had !== job.of) throw new Error(`${job.had} of ${job.of} bytes`);
+      if (job.had !== job.of) throw Object.assign(new Error(`came with ${job.had} of ${job.of} bytes`), { size: true });
       store.here[n] = joined(job.parts, job.had);
       store.tries[n] = 0;
       store.quiet = 0;
@@ -314,7 +316,12 @@ const line = {
       const tries = (store.tries[n] = (store.tries[n] || 0) + 1);
       store.quiet = (store.quiet || 0) + 1;
       store.again[n] = now() + PAUSES[Math.min(PAUSES.length, tries) - 1];
-      store.tell('missed', n, { tries, status: e.status, why: job.quiet ? 'no answer' : String(e.message || e) });
+      store.tell('missed', n, {
+        tries,
+        status: e.status,
+        size: e.size,
+        why: job.quiet ? 'no answer' : String(e.message || e),
+      });
     }
     if (store.jobs.get(n) === job) store.jobs.delete(n);
     this.running.delete(job);
@@ -1645,7 +1652,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
     return !(this._feed || this._loose || this._over || this._bad || this._drag);
   }
   _starts() {
-    return begins(this._given, this._list, this._runUp());
+    const { t, moment } = begins(this._given, this._list, this._runUp());
+    return { t: Math.min(t, Math.max(0, (this.seconds || Infinity) - 0.3)), moment };
   }
   _runUp() {
     return this.hasAttribute('run-up') ? +this.getAttribute('run-up') : RUN_UP;
@@ -1766,6 +1774,7 @@ class Player extends (HERE ? HTMLElement : class {}) {
   }
   set words(w) {
     this._words = { ...words, ...w };
+    this._icon = this._saidAt = null; // so that they are said anew
     this._setMoments(this._given.moments);
     this._know();
     this._paint();
@@ -1825,6 +1834,7 @@ class Player extends (HERE ? HTMLElement : class {}) {
       this.setAttribute('role', 'group');
       this.setAttribute('aria-label', g.label);
     }
+    if (this._rests()) this._t = this._starts().t;
     this._place(true);
     if (this.seconds && !this._known) {
       this._known = true;
@@ -2322,8 +2332,10 @@ class Player extends (HERE ? HTMLElement : class {}) {
     const mine = film.owner === this && this._feed;
     if (what === 'missed') {
       this._note('fault', { what: n < 0 ? 'index' : 'piece ' + n, ...more });
-      if (mine && more.status && more.status < 500 && more.status !== 408 && more.status !== 429 && more.tries > 1)
-        return this._trouble('failed', { why: `piece ${n} answered ${more.status}`, final: true });
+      // a file that isn't there, or is another one than the index speaks of: no fault of the line
+      const not = more.status && more.status < 500 && more.status !== 408 && more.status !== 429;
+      if (mine && ((not && more.tries > 1) || (more.size && more.tries > 2)))
+        return this._trouble('failed', { why: `piece ${n} ${more.why}`, final: true });
     }
     if (mine) this._feed.pump();
     if (what === 'part' && now() - (this._heardPart || 0) < 90) return;
@@ -2838,8 +2850,10 @@ class Player extends (HERE ? HTMLElement : class {}) {
       heard = i
         ? /mp4a|opus/i.test(i.type)
         : v && (v.audioTracks ? v.audioTracks.length : v.webkitAudioDecodedByteCount) !== 0;
-    if (silent && heard) this._ear.lastElementChild.textContent = this._word('sound');
-    this._ear.hidden = !(silent && heard);
+    if (this._ear.hidden !== !(silent && heard)) {
+      this._ear.hidden = !(silent && heard);
+      this._ear.lastElementChild.textContent = this._word('sound');
+    }
   }
 
   /** How it stands, drawn. */
