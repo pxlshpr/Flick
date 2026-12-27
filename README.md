@@ -7,7 +7,7 @@ A web player for short videos. They start at once, jump at once, and you move th
 <flick-video src="film.mp4"></flick-video>
 ```
 
-That is all it takes, with any MP4. One file, 19 KB on the wire, no dependencies, no build step. It works in plain HTML and in any framework, on iPhone, Android and computers.
+That is all it takes, with any MP4. One file, 22 KB on the wire, no dependencies, no build step. It works in plain HTML and in any framework, on iPhone, Android and computers.
 
 ![Flick on a phone: before it plays, playing, on its way to a moment, and with a finger on the strip](docs/look.jpg)
 

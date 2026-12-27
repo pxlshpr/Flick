@@ -98,7 +98,7 @@ Each of these cost an evening.
 - A step before you publish: ffmpeg, about 5 seconds for a film of 25.
 - **A larger file.** The key frames and the missing B-frames make the copy about half as large again as ffmpeg's own at the same quality (42 to 60 percent in three films). `--keys 1` brings that down to a third, and gives up some of the smoothness under a finger. Next to what a phone wrote it is still small.
 - One quality for everybody. For minutes and hours, HLS or DASH with several qualities is the better tool.
-- 19 KB of script.
+- 22 KB of script.
 
 ## How it is tested
 
