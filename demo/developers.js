@@ -161,6 +161,7 @@ function at(ms) {
 for (const what of WHAT) machine[what].pens = [0, 1, 2, 3].map(() => add($(`.now .${what}`), 'i', { hidden: true }));
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)'),
+  runs = () => !calm.matches && CSS.supports('overflow', 'clip'), // without that the blank paper would hide what follows
   sheet = $('.sheet.own'),
   now = $('.now');
 const follow = () => at(((now.getBoundingClientRect().top - sheet.getBoundingClientRect().top) / DOWN) * 1000);
@@ -179,9 +180,9 @@ const fit = () => {
       w = Math.round(c.clientWidth * thick);
     if (c.width !== w) [c.width, c.height] = [w, Math.round(c.clientHeight * thick)];
   }
-  recorder.classList.toggle('live', !calm.matches);
+  recorder.classList.toggle('live', runs());
   time = -1;
-  if (calm.matches) at(rec.flick.ms + 20);
+  if (!runs()) at(rec.flick.ms + 20);
   else follow();
 };
 /* its pictures are 480 KB: they come when somebody gets near */
