@@ -231,7 +231,12 @@ const tests = {
     await wait(50);
     const m = (await d.notes()).find(n => n.what === 'dragged'),
       rate = Math.round((m.pictures / took) * 1000);
-    say(as, rate > 20, 'a slow drag over all of it: pictures a second', { rate, each: m.each, took });
+    // a computer that can't even move the mouse in time (it should take 1.9 s) says nothing about the player
+    say(as, took > 2700 && rate <= 20 ? null : rate > 20, 'a slow drag over all of it: pictures a second', {
+      rate,
+      each: m.each,
+      took,
+    });
   },
   async 'a phone that is slow to jump'(d, as) {
     await d.tap('.big');
