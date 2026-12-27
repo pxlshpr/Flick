@@ -1,4 +1,4 @@
-/*! Flick 1.0.0, a player for short videos. MIT license. https://github.com/pxlshpr/Flick */
+/*! Flick 1.0.1, a player for short videos. MIT license. https://github.com/pxlshpr/Flick */
 
 /* One file, no build step, nothing else needed:
  *
@@ -855,14 +855,24 @@ class Scout {
         v.addEventListener('error', no, { once: true });
         setTimeout(no, most);
       });
+    let most = 400; // ms to wait for a picture
     const to = async t => {
       while (document.hidden || (film.owner && film.owner._wish && film.owner._here() < 1)) await wait(200);
-      const there = heard('seeked', 8000),
-        // a busy Safari says "seeked" a moment before the new picture can be drawn
-        shown = v.requestVideoFrameCallback && new Promise(r => v.requestVideoFrameCallback(r));
+      const there = heard('seeked', 8000);
+      // a busy Safari says "seeked" long before the new picture can be drawn: wait for one of that very place
+      const shown = new Promise(yes => {
+        const look = (_, m) => {
+          most = 2500; // this browser does tell, so it is worth waiting for
+          if (Math.abs(m.mediaTime - t) < 0.3) yes();
+          else v.requestVideoFrameCallback(look);
+        };
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(look);
+        else yes();
+      });
       v.currentTime = t;
       await there;
-      await Promise.race([shown, wait(400)]);
+      const began = now();
+      while (now() - began < most && !(await Promise.race([shown.then(() => true), wait(100)]))) /* not yet */ ;
     };
     v.muted = true;
     v.playsInline = true;

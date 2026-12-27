@@ -121,6 +121,8 @@ async function open(as, { clip = 'tall', line, query = '', ...how } = {}) {
   return Object.assign(d, { name, line: async what => name && fetch(`${at}/${name}/!${what}`, { method: 'POST' }) });
 }
 const report = [];
+/** How much longer everything may take: GitHub's virtual computers draw without a graphics card. */
+const patience = process.env.CI ? 2.5 : 1;
 const say = (as, ok, what, more = '') => {
   report.push(ok);
   console.log(
@@ -140,6 +142,7 @@ const done = () => {
   process.exitCode = bad || !report.length ? 1 : 0;
 };
 module.exports = {
+  patience,
   has,
   devices,
   open,

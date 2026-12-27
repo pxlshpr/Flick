@@ -1,6 +1,6 @@
 {
   "name": "flick-video",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A web player for short videos. Starts at once, jumps at once, and is moved with a strip of little pictures. One file, no dependencies.",
   "license": "MIT",
   "author": "Ahmed Ragheb Khalaf (https://pxlshpr.app)",

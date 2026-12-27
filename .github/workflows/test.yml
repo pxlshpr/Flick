@@ -15,18 +15,18 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Chrome, os: ubuntu-latest, browser: chromium, as: pixel }
-          - { name: Safari's engine, os: macos-latest, browser: webkit, as: iphone }
-          - { name: Firefox, os: ubuntu-latest, browser: firefox, as: firefox }
+          - { name: Chrome, os: ubuntu-latest, browser: chromium, as: pixel, lanes: 2 }
+          - { name: Safari's engine, os: macos-latest, browser: webkit, as: iphone, lanes: 1 }
+          - { name: Firefox, os: ubuntu-latest, browser: firefox, as: firefox, lanes: 2 }
     env:
       AS: ${{ matrix.as }}
       ENGINES: ${{ matrix.browser }}
-      LANES: 2
+      LANES: ${{ matrix.lanes }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- An ordinary file on a slow phone: no picture of the strip stays empty. Safari says that it has arrived somewhere long before it can draw it; now the player waits for a frame of that very place.
+
 ## 1.0.0 (27 December 2026)
 
 The first version that is open to everyone.

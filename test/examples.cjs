@@ -1,6 +1,6 @@
 // The pages in examples/, opened and played in every engine.
 //   node test/examples.cjs [iphone,pixel]
-const { devices, phone, wait, say, done, up } = require('./lib.cjs');
+const { devices, phone, wait, say, done, up, patience } = require('./lib.cjs');
 const only = devices(process.argv[2]);
 
 const tests = {
@@ -21,11 +21,15 @@ const tests = {
     await p.click('flick-video >> .big');
     await wait(800);
     await p.evaluate(() => document.querySelector('main').scrollBy({ left: innerWidth }));
-    await wait(2000);
-    return p.evaluate(() => {
-      const [a, b] = document.querySelectorAll('flick-video');
-      return a.state === 'rest' && b.state === 'play' && b.currentTime > 0.5;
-    });
+    await p.waitForFunction(
+      () => {
+        const [a, b] = document.querySelectorAll('flick-video');
+        return a.state === 'rest' && b.state === 'play' && b.currentTime > 0.5;
+      },
+      null,
+      { timeout: 2500 * patience },
+    );
+    return true;
   },
 };
 (async () => {

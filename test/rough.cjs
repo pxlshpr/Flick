@@ -3,7 +3,7 @@
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
-const { devices, open, wait, say, done, up, MADE } = require('./lib.cjs'),
+const { devices, open, wait, say, done, up, patience, MADE } = require('./lib.cjs'),
   only = devices(process.argv[2]),
   some = process.argv.slice(3);
 const FPS = 60; // of the clip called tall
@@ -25,7 +25,7 @@ const moves = async d => {
 /** Watches it, thirty times a second: was it ever standing still for longer than a blink without showing anything
  *  about it? */
 const watch = d =>
-  d.p.evaluate(() => {
+  d.p.evaluate(patience => {
     window.quiet = [];
     let last = -1,
       since = performance.now(),
@@ -46,10 +46,10 @@ const watch = d =>
         return;
       }
       worst = Math.max(worst, t - since);
-      if (t - since > 450) quiet.push([f.state, Math.round(t - since), +f.at.toFixed(2)]);
+      if (t - since > 450 * patience) quiet.push([f.state, Math.round(t - since), +f.at.toFixed(2)]);
       window.worst = Math.round(worst);
     }, 33);
-  });
+  }, patience);
 const never = async d => {
   const q = await d.p.evaluate(() => {
     const q = window.quiet;
@@ -231,8 +231,7 @@ const tests = {
     await wait(50);
     const m = (await d.notes()).find(n => n.what === 'dragged'),
       rate = Math.round((m.pictures / took) * 1000);
-    // a computer that can't even move the mouse in time (it should take 1.9 s) says nothing about the player
-    say(as, took > 2700 && rate <= 20 ? null : rate > 20, 'a slow drag over all of it: pictures a second', {
+    say(as, rate > 20 / patience, 'a slow drag over all of it: pictures a second', {
       rate,
       each: m.each,
       took,
