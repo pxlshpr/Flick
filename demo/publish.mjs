@@ -144,13 +144,16 @@ const extra = path.join(films, '../private-words.txt'),
           .filter(Boolean)
       : []),
   ];
+const repo = /github\.com\/([\w-]+\/[\w-]+)/ // the repository's own address may be there as well
+  .exec(fs.readFileSync(path.join(here, '../package.json'), 'utf8'))[1]
+  .toLowerCase();
 const all = fs
     .readdirSync(to, { recursive: true, withFileTypes: true })
     .filter(e => e.isFile())
     .map(e => path.join(e.parentPath, e.name)),
   found = [];
 for (const f of all) {
-  const text = fs.readFileSync(f).toString('latin1').toLowerCase().replaceAll(host, '');
+  const text = fs.readFileSync(f).toString('latin1').toLowerCase().replaceAll(host, '').replaceAll(repo, '');
   for (const w of never) if (text.includes(w.toLowerCase())) found.push(`${path.relative(to, f)}: ${w}`);
 }
 if (found.length) {

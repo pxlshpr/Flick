@@ -65,8 +65,12 @@ for (const what of WHAT) {
     came = rec[what].came.map(points => (what === 'own' ? cutAt(points, need) : points)),
     idle = (a, b) => what === 'own' && b[1] <= need + 0.01;
   line('to', [0, rec.to], [rec.last, rec.to]);
-  came.forEach(points => each(points, (a, b) => (idle(a, b) ? 'waste' : 'came')));
-  came.forEach(points => points.forEach((p, i) => i && idle(points[i - 1], p) && line('hollow', points[i - 1], p)));
+  /* what nobody was waiting for is two thin lines: a wide one with another over it would be filled in where a phone
+     darkens the page */
+  came.forEach(points => {
+    each(points, (a, b) => (idle(a, b) ? 'waste' : 'came'));
+    points.forEach((p, i) => i && idle(points[i - 1], p) && line('waste r', points[i - 1], p));
+  });
   each(rec[what].stood, () => 'stood');
 }
 for (let ms = 500; ms < rec.last; ms += 500)

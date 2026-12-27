@@ -43,7 +43,7 @@
   .told { margin-top: 14px; min-height: 3.1em; font-size: 15px; line-height: 1.5; color: var(--soft) } .told b { color: var(--ink); font-variant-numeric: tabular-nums }
 
   /* ----- the recording: two machines stand still, the paper runs through under them ----- */
-  .key { margin-top: 18px } .key i { display: inline-block; width: 22px; height: 7px; border-radius: 4px; margin: 0 3px 2px 0; background-color: var(--ink) } .key i.a { background-color: var(--own) } .key i.b { background-color: var(--flick) } .key i.c { background-color: transparent; border: 2px solid var(--own) }
+  .key { margin-top: 18px } .key i { display: inline-block; width: 22px; height: 7px; border-radius: 4px; margin: 0 3px 2px 0; background-color: currentColor } .key i.a, .key i.c { color: var(--own) } .key i.b { color: var(--flick) } .key i.c { background-color: transparent; border: solid; border-width: 2px 0; border-radius: 0 }
   .recorder { --screen: min(34svh, 330px); --top: calc(var(--screen) + 142px); --lead: calc(90svh - var(--top)); position: relative; margin-top: 34px }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px } .pair > * { min-width: 0 }
   .machines { position: relative; z-index: 3; background-color: var(--paper); padding: max(10px, env(safe-area-inset-top)) 0 0 }
@@ -55,7 +55,7 @@
   .before { position: absolute; inset: 14px 0 auto; height: calc(var(--lead) - 26px); display: flex; align-items: flex-end; font-size: 15px; line-height: 1.45; color: var(--soft); max-width: 44ch }
   .sheet { position: relative; height: 1258px; border-top: 2px solid var(--ink); background-image: repeating-linear-gradient(var(--hair) 0 1px, transparent 1px 130px) }
   .sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
-  .sheet line { stroke-linecap: round; stroke-width: 6 } .own .came { stroke: var(--own) } .own .waste { stroke: var(--own); stroke-width: 9 } .own .hollow { stroke: var(--paper); stroke-width: 5 } .flick .came { stroke: var(--flick) }
+  .sheet line { stroke-linecap: round; stroke-width: 6 } .own .came { stroke: var(--own) } .own .waste { stroke: var(--own); stroke-width: 2; transform: translateX(-3px) } .own .waste.r { transform: translateX(3px) } .flick .came { stroke: var(--flick) }
   .sheet .stood { stroke: var(--ink); stroke-width: 4 } .sheet .to { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 6 }
   .sheet .time { position: absolute; left: 0; margin-top: -21px; font-size: 12.5px; line-height: 20px; color: var(--soft); font-variant-numeric: tabular-nums }
   .note { position: absolute; width: 38%; font-size: 13.5px; line-height: 1.32; font-weight: 560; font-variation-settings: var(--hand); background-color: var(--paper); padding: 2px 0 3px } .note.r { right: 0; width: 36% } .note.l { left: 0; width: 46% }
@@ -64,7 +64,7 @@
   .live .runner { display: block; position: absolute; z-index: 2; inset: 0; overflow: clip; pointer-events: none }
   .now { position: sticky; top: 90svh; height: 0 } .now::before { content: ""; position: absolute; inset: 0 -4px auto; height: 100vh; background-color: var(--paper); border-top: 2px solid var(--ink) }
   .now .pair { position: absolute; inset: 0 0 auto; height: 0 } .now .pair div { position: relative }
-  .now i { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background-color: var(--own) } .now .flick i { background-color: var(--flick) } .now .pair i.ink { background-color: var(--ink); top: -7px; width: 16px; height: 16px; margin-left: -8px }
+  .now i { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; color: var(--own); background-color: currentColor } .now .flick i { color: var(--flick) } .now .pair i.ink { color: var(--ink); top: -7px; width: 16px; height: 16px; margin-left: -8px }
   #clock { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); font-weight: 760; font-size: 19px; font-variant-numeric: tabular-nums; font-variation-settings: var(--hand); white-space: nowrap }
   .after { display: grid; gap: 30px; margin-top: 46px }
 
@@ -72,12 +72,12 @@
   .scroll { overflow-x: auto; margin-top: 26px; scrollbar-width: none } .scroll::-webkit-scrollbar { display: none }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; line-height: 1.35 } .small { margin-top: 18px; font-size: 15px; line-height: 1.5; color: var(--soft); max-width: 70ch } .small a { color: var(--ink) }
   th { text-align: left; font-weight: 620; vertical-align: bottom } thead th { padding: 0 14px 10px 0; font-size: 15px } tbody th { padding: 13px 14px 13px 0; font-weight: 520; min-width: 8.5em } td { padding: 13px 14px 13px 0; white-space: nowrap; font-size: 19px } tbody tr { border-top: 1px solid var(--hair) }
-  td.f { font-weight: 800; font-variation-settings: var(--hand) } td small { font-size: 14px; font-weight: 440; color: var(--soft); font-variation-settings: var(--text) } thead i { display: block; width: 22px; height: 7px; border-radius: 4px; margin-bottom: 7px; background-color: var(--own) } thead i.b { background-color: var(--flick) }
+  td.f { font-weight: 800; font-variation-settings: var(--hand) } td small { font-size: 14px; font-weight: 440; color: var(--soft); font-variation-settings: var(--text) } thead i { display: block; width: 22px; height: 7px; border-radius: 4px; margin-bottom: 7px; color: var(--own); background-color: currentColor } thead i.b { color: var(--flick) }
 
   /* ----- how it is built ----- */
   .built { display: grid; gap: 38px 56px; margin-top: 34px } .built h3 + p, .steps h3 + p { margin-top: 8px }
-  .film { position: relative; height: 34px; margin-top: 10px; border-radius: 7px; background-color: var(--faint) } .film i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--soft) } .film u { position: absolute; top: 0; bottom: 0; background-color: var(--own); opacity: .5 } .film.b u { background-color: var(--flick) }
-  .film s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background-color: var(--paper) } .film em { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background-color: var(--ink) }
+  .film { position: relative; height: 34px; margin-top: 10px; border-radius: 7px; background-color: var(--faint) } .film i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; color: var(--soft); background-color: currentColor } .film u { position: absolute; top: 0; bottom: 0; background-color: var(--own); opacity: .5 } .film.b u { background-color: var(--flick) }
+  .film s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background-color: var(--paper) } .film em { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background-color: currentColor }
   figure { margin: 0 } figcaption { font-size: 15px; line-height: 1.45; color: var(--soft); max-width: 62ch } .film + figcaption { margin-top: 9px } figure + figure { margin-top: 24px }
 
   /* ----- use it ----- */
