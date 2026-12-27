@@ -22,7 +22,7 @@ jobs:
         include:
           - { name: Chrome, os: ubuntu-latest, browser: chromium, as: pixel }
           - { name: Safari's engine, os: macos-latest, browser: webkit, as: iphone }
-          - { name: Firefox, os: macos-latest, browser: firefox, as: firefox }
+          - { name: Firefox, os: ubuntu-latest, browser: firefox, as: firefox }
     env:
       AS: ${{ matrix.as }}
       ENGINES: ${{ matrix.browser }}
