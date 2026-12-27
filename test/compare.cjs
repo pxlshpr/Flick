@@ -125,6 +125,13 @@ const epoch = p => p.evaluate(() => performance.timeOrigin + performance.now());
           if (!record) return { ms: there - t };
           await wait(Math.max(1500, 5000 - (there - t)));
           await reel.keep(what, t);
+          const picture = await p.evaluate(() => {
+            const f = document.querySelector('flick-video'),
+              e = f ? f.shadowRoot.querySelector('.frame') : film(),
+              r = e.getBoundingClientRect(),
+              wide = Math.min(r.width, (r.height * film().videoWidth) / film().videoHeight);
+            return [wide, r.height, r.left + (r.width - wide) / 2, r.top].map(x => 2 * Math.round(x / 2));
+          });
           const came = server.watch(false).filter(x => /m4s|ordinary/.test(x.url)),
             pictures = await p.evaluate(() => shown);
           return {
@@ -200,6 +207,7 @@ const epoch = p => p.evaluate(() => performance.timeOrigin + performance.now());
         const r = await visit(engines[0], lines[0], what, 'moment', places[0]);
         out[what] = {
           ms: Math.round(r.ms),
+          picture: r.picture,
           came: r.came.map(x => [Math.round(x.at), x.url.split('/').pop(), x.from, x.bytes]),
           pictures: r.pictures.map(([t, m]) => [Math.round(t), +m.toFixed(3)]),
         };
