@@ -1,0 +1,32 @@
+# Safari's engine needs a Mac, and GitHub doesn't always have one free: when it says "cancelled", none came within 15
+# minutes, and nothing is wrong. Run it again later.
+name: safari
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Safari's engine
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      AS: iphone
+      ENGINES: webkit
+      LANES: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - run: brew install --quiet ffmpeg && npx playwright-core install webkit
+      - run: node test/all.mjs ci
