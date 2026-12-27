@@ -33,7 +33,7 @@ On a computer that is busy with something else, the tests that measure times can
 - Tell us which phones and browsers you tried it on. Most of what goes wrong goes wrong on one of them only.
 - No new dependencies in the player, and please keep it small.
 
-GitHub runs the tests for every pull request.
+GitHub runs the tests for every pull request. After a release, `test/public.sh` makes blank projects (HTML, React, Next.js) from what is public, the way the README says, and plays a film in each.
 
 ## What would be good to have
 

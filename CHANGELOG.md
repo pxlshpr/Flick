@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 (27 December 2026)
 
 The first version that is open to everyone.
 
