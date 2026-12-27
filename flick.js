@@ -71,7 +71,8 @@ const taken = ({ src, poster, moments, ...rest }) => {
   return got;
 };
 
-/** Every word it shows or says. Object.assign(FlickVideo.words, {…}) changes them for all, player.words = {…} for one. */
+/** Every word it shows or says. Object.assign(FlickVideo.words, {…}) changes them for all, player.words = {…} for
+ *  one. */
 const words = {
   play: 'Play',
   pause: 'Pause',
@@ -101,10 +102,13 @@ const AHEAD = 50,
 const LEAD = 8; // seconds the one that plays is ahead before the beginning of the next one is fetched
 const KEEP = 90e6; // bytes of video kept in memory, all players together
 
-/* The pieces follow each other: the next one is asked for just so early that its first byte comes right behind the last one of the piece before. So the line is
-   always full, the piece that is waited for has all of it, and a jump has next to nothing to wait behind. For that it keeps an eye on how long an answer
-   takes (reply, ms) and how fast bytes come once they do (rate, bytes a millisecond). A line can turn slow from one video to the next, so what it was a while
-   ago counts for little: the piece that is waited for has the line to itself until its own bytes have told how fast it is now. */
+/* The pieces follow each other: the next one is asked for just so early that its first byte comes right behind the last
+   one of the piece before. So the line is always full, the piece that is waited for has all of it, and a jump has next to
+   nothing to wait behind.
+
+   For that it keeps an eye on how long an answer takes (reply, ms) and how fast bytes come once they do (rate, bytes a
+   millisecond). A line can turn slow from one film to the next, so what it was a while ago counts for little: the piece
+   that is waited for has the line to itself until its own bytes have told how fast it is now. */
 const line = {
   running: new Set(),
   stores: new Map(),
@@ -120,7 +124,8 @@ const line = {
   last: -1e9,
   fetch: (url, how) => fetch(url, how),
 
-  /** The pieces that are wanted and not here, most wanted first: the one that plays gets a good lead, then the beginnings of the next ones, then the rest. */
+  /** The pieces that are wanted and not here, most wanted first: the one that plays gets a good lead, then the
+   *  beginnings of the next ones, then the rest. */
   *wanted() {
     const f = this.front,
       late = [];
@@ -171,7 +176,8 @@ const line = {
     if (soonest < Infinity) this.timer = setTimeout(() => this.sync(), clamp(soonest, 4, 60000));
     if (this.running.size && !this.pulse) this.pulse = setInterval(() => this.look(), 500);
   },
-  /** Is the one that plays waiting for a piece that is on its way, or will it be in a moment? Then little or nothing may come beside it. */
+  /** Is the one that plays waiting for a piece that is on its way, or will it be in a moment? Then little or nothing
+   *  may come beside it. */
   awaited() {
     const f = this.front;
     if (!f || !f.index) return false;
@@ -186,7 +192,8 @@ const line = {
     for (const j of this.running) t = Math.max(t, j.had ? 0 : j.born + this.reply) + (j.of - j.had) / pace;
     return t;
   },
-  /** Is a piece in the middle of coming? Then a silence is the line's own. Before its first byte it is only the way there and back. */
+  /** Is a piece in the middle of coming? Then a silence is the line's own. Before its first byte it is only the way
+   *  there and back. */
   midway(but) {
     for (const j of this.running) if (j !== but && j.had && j.had < j.of) return true;
     return false;
@@ -241,7 +248,8 @@ const line = {
     }
     return clamp(all / ms, 8, this.rate);
   },
-  /** The same, for a promise: after an idle spell half of what it was, and before its first bytes have told, only what is certain. */
+  /** The same, for a promise: after an idle spell half of what it was, and before its first bytes have told, only
+   *  what is certain. */
   careful() {
     return 0.85 * (now() - this.last > IDLE ? this.rate / 2 : this.sure ? this.pace() : this.least);
   },
@@ -410,7 +418,8 @@ class Store {
     this.all = index.pieces.bytes.reduce((a, b) => a + b, 0);
     this.long = index.seconds > LONG;
   }
-  /** Resolves when the index is here. Asks again by itself while the line is bad; gives up only when it is told there is no such video. */
+  /** Resolves when the index is here. Asks again by itself while the line is bad; gives up only when it is told there
+   *  is no such video. */
   ready() {
     return (this.asked ||= (async () => {
       for (let tries = 0; !this.index; tries++) {
@@ -442,7 +451,8 @@ class Store {
       return this;
     })());
   }
-  /** The address of a file beside the index. Whatever ?query the index was asked with (a key, a signature) goes along. */
+  /** The address of a file beside the index. Whatever ?query the index was asked with (a key, a signature) goes
+   *  along. */
   beside(name) {
     const u = new URL(name, this.base);
     if (!u.search) u.search = new URL(this.base).search;
@@ -462,7 +472,8 @@ class Store {
   ends(n) {
     return n + 1 < this.at.length ? this.at[n + 1] : this.index.seconds;
   }
-  /** Every piece not here yet: from the one that is wanted to the end, then back from it to the beginning. all: the ones that are here as well. */
+  /** Every piece not here yet: from the one that is wanted to the end, then back from it to the beginning. all: the
+   *  ones that are here as well. */
   *order(all) {
     const f = this.focus,
       last = this.at.length - 1,
@@ -488,7 +499,8 @@ class Store {
     }
     return joined(got, size);
   }
-  /** What a run from t on still lacks, in bytes, and what of it is here: a few seconds without a stop, as fast as the line is now. `hand` seconds are always enough, `least` it has to have. */
+  /** What a run from t on still lacks, in bytes, and what of it is here: a few seconds without a stop, as fast as the
+   *  line is now. `hand` seconds are always enough, `least` it has to have. */
   lacks(t, hand, least = 0) {
     const f = this.piece(t),
       pace = line.careful(),
@@ -619,7 +631,8 @@ class Feed {
       return false;
     }
   }
-  /** Is it better to wait? On a line that can't keep up, one wait that is long enough is kinder than a stop every half a second. */
+  /** Is it better to wait? On a line that can't keep up, one wait that is long enough is kinder than a stop every
+   *  half a second. */
   holds() {
     const [t, hand] = this.runs() || [],
       v = this.video,
@@ -627,7 +640,8 @@ class Feed {
     if (ahead > 0.15) return false;
     return this.store.lacks(t, hand, this.least(t, ahead)).lack > 0;
   }
-  /** A jump that lands on its one picture with nothing behind it leaves Safari saying "playing" and standing there for a second: a little more goes with it. */
+  /** A jump that lands on its one picture with nothing behind it leaves Safari saying "playing" and standing there
+   *  for a second: a little more goes with it. */
   least(t, ahead = 0) {
     const v = this.video;
     return ahead < 0.03 && (t > 0.2 || v.seeking || v.currentTime > 0.2) ? 0.3 : 0;
@@ -800,9 +814,9 @@ const shot = (v, most) => {
   return c;
 };
 
-/** Looks through a file with a silent <video> of its own: how long it is, its shape, the picture it begins with, and the
- *  little ones for the strip. One file at a time for the whole page, and never while a film that plays still has something
- *  to fetch. What it doesn't get to is taken off the film as it goes by. */
+/** Looks through a file with a silent <video> of its own: how long it is, its shape, the picture it begins with, and
+ *  the little ones for the strip. One file at a time for the whole page, and never while a film that plays still has
+ *  something to fetch. What it doesn't get to is taken off the film as it goes by. */
 class Scout {
   static all = new Map();
   static queue = Promise.resolve();
@@ -843,9 +857,12 @@ class Scout {
       });
     const to = async t => {
       while (document.hidden || (film.owner && film.owner._wish && film.owner._here() < 1)) await wait(200);
-      const there = heard('seeked', 8000);
+      const there = heard('seeked', 8000),
+        // a busy Safari says "seeked" a moment before the new picture can be drawn
+        shown = v.requestVideoFrameCallback && new Promise(r => v.requestVideoFrameCallback(r));
       v.currentTime = t;
       await there;
+      await Promise.race([shown, wait(400)]);
     };
     v.muted = true;
     v.playsInline = true;
@@ -903,13 +920,13 @@ class Scout {
 /* ---------- the looks ---------- */
 
 const ICONS = {
-  play: '<path d="M7.5 4.6v14.8c0 .9 1 1.5 1.8 1l11.6-7.4c.7-.5.7-1.5 0-2L9.300 3.600c-.8-.5-1.8.1-1.8 1z"/>',
+  play: '<path d="M7.5 4.6v14.8c0 .9 1 1.5 1.8 1l11.6-7.4c.7-.5.7-1.5 0-2L9.3 3.6c-.8-.5-1.8.1-1.8 1z"/>',
   pause:
-    '<path d="M7.900 4h1.700c.9 0 1.600.7 1.600 1.600v12.800c0 .9-.7 1.600-1.600 1.600H7.900c-.9 0-1.600-.7-1.600-1.600V5.600C6.300 4.700 7 4 7.900 4zm6.500 0h1.700c.9 0 1.600.7 1.600 1.600v12.800c0 .9-.7 1.600-1.600 1.600h-1.700c-.9 0-1.600-.7-1.600-1.600V5.600c0-.9.7-1.600 1.600-1.600z"/>',
+    '<path d="M7.9 4h1.7c.9 0 1.6.7 1.6 1.6v12.8c0 .9-.7 1.6-1.6 1.6H7.9c-.9 0-1.6-.7-1.6-1.6V5.6C6.3 4.7 7 4 7.9 4zm6.5 0h1.7c.9 0 1.6.7 1.6 1.6v12.8c0 .9-.7 1.6-1.6 1.6h-1.7c-.9 0-1.6-.7-1.6-1.6V5.6c0-.9.7-1.6 1.6-1.6z"/>',
   again:
-    '<path d="M12 5.200V2.400c0-.6-.7-.9-1.100-.5L6.700 5.900c-.3.300-.3.700 0 1l4.200 4c.4.400 1.100.1 1.100-.5V7.500a5.700 5.700 0 1 1-5.600 6.700c-.1-.6-.6-1-1.200-1-.7 0-1.300.6-1.100 1.300A8 8 0 1 0 12 5.200z"/>',
+    '<path d="M12 5.2V2.4c0-.6-.7-.9-1.1-.5L6.7 5.9c-.3.3-.3.7 0 1l4.2 4c.4.4 1.1.1 1.1-.5V7.5a5.7 5.7 0 1 1-5.6 6.7c-.1-.6-.6-1-1.2-1-.7 0-1.3.6-1.1 1.3A8 8 0 1 0 12 5.2z"/>',
   sound:
-    '<path d="M11.300 4.700 7 8.300H4.200C3.500 8.300 3 8.800 3 9.500v5c0 .7.5 1.200 1.200 1.200H7l4.300 3.600c.7.5 1.700.1 1.700-.8v-13c0-.9-1-1.400-1.700-.8zM16 8.500a1 1 0 0 1 1.400 0 5 5 0 0 1 0 7 1 1 0 0 1-1.400-1.400 3 3 0 0 0 0-4.200 1 1 0 0 1 0-1.400zm2.700-2.700a1 1 0 0 1 1.400 0 8.800 8.800 0 0 1 0 12.400 1 1 0 0 1-1.400-1.400 6.800 6.800 0 0 0 0-9.600 1 1 0 0 1 0-1.400z"/>',
+    '<path d="M11.3 4.7 7 8.3H4.2C3.5 8.3 3 8.8 3 9.5v5c0 .7.5 1.2 1.2 1.2H7l4.3 3.6c.7.5 1.7.1 1.7-.8v-13c0-.9-1-1.4-1.7-.8zM16 8.5a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7 1 1 0 0 1-1.4-1.4 3 3 0 0 0 0-4.2 1 1 0 0 1 0-1.4zm2.7-2.7a1 1 0 0 1 1.4 0 8.8 8.8 0 0 1 0 12.4 1 1 0 0 1-1.4-1.4 6.8 6.8 0 0 0 0-9.6 1 1 0 0 1 0-1.4z"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[name]}</svg>`;
 
@@ -1101,7 +1118,8 @@ const LOOKS = `
     }
   }
 
-  /* the button in the middle, before the first time and at the end; words over the picture stand on a ground of their own */
+  /* the button in the middle, before the first time and at the end; words over the picture stand on a ground of their
+     own */
   .big {
     position: absolute;
     left: 50%;
@@ -1339,7 +1357,8 @@ const LOOKS = `
   .mark.on {
     transform: scale(1.35);
   }
-  /* this and the marks are coloured the way words are: what darkens a page on somebody's phone (Noir, Dark Reader) makes white grounds black, but leaves light words light */
+  /* this and the marks are coloured the way words are: what darkens a page on somebody's phone (Noir, Dark Reader)
+     makes white grounds black, but leaves light words light */
   .head {
     position: absolute;
     left: 0;
@@ -1383,7 +1402,8 @@ const LOOKS = `
   }
 
   /* the moments: a tap goes there */
-  /* no wider than the player, however many there are, and whatever it stands in (width 0 is what a flex or grid item is measured by) */
+  /* no wider than the player, however many there are, and whatever it stands in (width 0 is what a flex or grid item
+     is measured by) */
   .moments {
     flex: 0 0 auto;
     width: 0;
@@ -1494,12 +1514,29 @@ const dress = root => {
     root.append(s);
   }
 };
-const INSIDE = `<div class="stage" part="stage"><div class="frame" part="frame"><img alt="" part="first" draggable="false" hidden><canvas></canvas><div class="light"></div>
-  <button class="big" part="big" type="button">${icon('play')}</button><div class="pulse"></div><button class="ear" part="sound" type="button" hidden>${icon('sound')}<span></span></button>
-  <p class="says" part="says"><span></span><button type="button" hidden></button></p></div></div>
-  <div class="bar" part="bar"><button class="toggle" part="toggle" type="button">${icon('play')}</button>
-  <div class="strip" part="strip" role="slider" tabindex="0" aria-valuemin="0"><div class="film" part="film"><canvas></canvas></div><div class="marks"></div><i class="head" part="head"></i><span class="time" part="time" aria-hidden="true"></span></div></div>
-  <div class="moments" part="moments" role="group" hidden></div><p class="sr" role="status"></p>`;
+const INSIDE = `
+  <div class="stage" part="stage">
+    <div class="frame" part="frame">
+      <img alt="" part="first" draggable="false" hidden>
+      <canvas></canvas>
+      <div class="light"></div>
+      <button class="big" part="big" type="button">${icon('play')}</button>
+      <div class="pulse"></div>
+      <button class="ear" part="sound" type="button" hidden>${icon('sound')}<span></span></button>
+      <p class="says" part="says"><span></span><button type="button" hidden></button></p>
+    </div>
+  </div>
+  <div class="bar" part="bar">
+    <button class="toggle" part="toggle" type="button">${icon('play')}</button>
+    <div class="strip" part="strip" role="slider" tabindex="0" aria-valuemin="0">
+      <div class="film" part="film"><canvas></canvas></div>
+      <div class="marks"></div>
+      <i class="head" part="head"></i>
+      <span class="time" part="time" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div class="moments" part="moments" role="group" hidden></div>
+  <p class="sr" role="status"></p>`.replace(/>\s+</g, '><');
 
 /* ---------- the element ---------- */
 
@@ -1577,7 +1614,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
       _sr: $('.sr'),
     });
     this._given = {}; // what it was given, see `video`
-    this._list = []; // its moments, in order, each with the button (_chips) and the dot on the strip (_dots) that is its own
+    // its moments, in order, each with the button (_chips) and the dot on the strip (_dots) that is its own
+    this._list = [];
     this._chips = [];
     this._dots = [];
     this._lit = null; // the moment whose button is lit
@@ -1661,8 +1699,9 @@ class Player extends (HERE ? HTMLElement : class {}) {
 
   /* ----- what it is given ----- */
 
-  /** Everything at once: { src, poster, width, height, seconds, moments, start, label, credentials }, and in place of src
-   *  its parts, when they lie elsewhere: { index, base, plain, first, strip }. The same video once more changes nothing. */
+  /** Everything at once: { src, poster, width, height, seconds, moments, start, label, credentials }, and in place of
+   *  src its parts, when they lie elsewhere: { index, base, plain, first, strip }. The same video once more changes
+   *  nothing. */
   get video() {
     return this._video || {};
   }
@@ -1712,8 +1751,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
       this.video = v;
     });
   }
-  /** Its moments: [{ at, to, label }], in seconds, or in words ("0:14 the candles | 0:21 a kiss"). They can come later than
-   *  the video. */
+  /** Its moments: [{ at, to, label }], in seconds, or in words ("0:14 the candles | 0:21 a kiss"). They can come
+   *  later than the video. */
   get moments() {
     return this._list;
   }
@@ -1801,7 +1840,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
     return this._state;
   }
 
-  /** Its shape, first picture and strip, as far as anybody knows: the index, whoever gave it the video, or a look at it. */
+  /** Its shape, first picture and strip, as far as anybody knows: the index, whoever gave it the video, or a look at
+   *  it. */
   _know() {
     const g = this._given,
       i = this._store && this._store.index,
@@ -1929,8 +1969,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
         () => {},
       );
   }
-  /** How much may be fetched before anybody taps (`preload`): 2 its beginning as well, 1 what it takes to look right, 0 as
-   *  little as can be. */
+  /** How much may be fetched before anybody taps (`preload`): 2 its beginning as well, 1 what it takes to look right,
+   *  0 as little as can be. */
   _eager() {
     const said = this.getAttribute('preload');
     return said === 'none' || (navigator.connection && navigator.connection.saveData) ? 0 : said === 'metadata' ? 1 : 2;
@@ -1983,8 +2023,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
     this._still(this._stillAt ?? null);
     this._paint();
   }
-  /** Fetches what it will begin with (or what is at `from`) before anybody asks, in pieces of about a second. The one that
-   *  plays always goes first. */
+  /** Fetches what it will begin with (or what is at `from`) before anybody asks, in pieces of about a second. The one
+   *  that plays always goes first. */
   ahead(pieces = 2, from) {
     if (!this._store) return;
     this._strips();
@@ -2011,8 +2051,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
 
   /* ----- what it can be told ----- */
 
-  /** Plays, from `at` when it is given. Inside a tap the first time, or a phone won't let it make a sound. The promise is
-   *  kept when it plays, or when something else came of it. */
+  /** Plays, from `at` when it is given. Inside a tap the first time, or a phone won't let it make a sound. The
+   *  promise is kept when it plays, or when something else came of it. */
   play(at) {
     this._play(at);
     return new Promise(done => {
@@ -2145,7 +2185,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
     this._aimAt(t, moment);
     if (!this._beating) this._beating = setInterval(() => this._beat(), 100);
   }
-  /** Seconds in hand that are always enough to set off: few where that piece was here before anybody asked, more where it has just stood still. */
+  /** Seconds in hand that are always enough to set off: few where that piece was here before anybody asked, more
+   *  where it has just stood still. */
   _enough() {
     const a = this._aim;
     return (a && a.stall) || (this._stood && now() - this._stood.over < 8000) ? 2 : a && a.ready ? 0.6 : 1.2;
@@ -2173,7 +2214,8 @@ class Player extends (HERE ? HTMLElement : class {}) {
     this._place();
     this._raf || this._tick();
   }
-  /** Even from memory it can take a fifth of a second (Safari, while it plays): then the strip's picture of that place is there meanwhile. */
+  /** Even from memory it can take a fifth of a second (Safari, while it plays): then the strip's picture of that
+   *  place is there meanwhile. */
   _soften(aim) {
     setTimeout(() => {
       if (this._aim === aim && !this._drag) this._still(aim.t);

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Flick: swipe from film to film</title>
+    <style>
+      body {
+        margin: 0;
+        background: #14111a;
+        color-scheme: dark;
+      }
+      main {
+        height: 100dvh;
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+      main > flick-video {
+        flex: 0 0 100%;
+        min-width: 0;
+        height: 100%;
+        padding: 12px 0;
+        box-sizing: border-box;
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+      }
+    </style>
+    <script type="module" src="../flick.js"></script>
+  </head>
+  <body>
+    <!-- each fills its page of the row. After the first tap the next one plays by itself, with sound -->
+    <main>
+      <flick-video fill src="/clips/tall/"></flick-video>
+      <flick-video fill src="/clips/wide/"></flick-video>
+      <flick-video fill src="/clips/uneven/"></flick-video>
+    </main>
+
+    <script>
+      const row = document.querySelector('main'),
+        films = [...row.children];
+      let at = 0,
+        used = false;
+      row.addEventListener(
+        'playing',
+        () => {
+          used = true;
+        },
+        true,
+      );
+
+      let settled;
+      row.addEventListener('scroll', () => {
+        clearTimeout(settled);
+        settled = setTimeout(() => {
+          const to = Math.round(row.scrollLeft / row.clientWidth);
+          if (to === at) return;
+          films[at].stop();
+          at = to;
+          if (used) films[at].play();
+          films[at + 1]?.ahead();
+        }, 80);
+      });
+    </script>
+  </body>
+</html>

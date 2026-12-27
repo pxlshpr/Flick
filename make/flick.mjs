@@ -2,9 +2,11 @@
 /**
  * flick: makes the playing copy of short videos, for the Flick player.
  *
- *   npx github:pxlshpr/Flick VIDEO...              a folder for each video, named after the file: <name>/index.json and what it names
- *   npx github:pxlshpr/Flick FOLDER --out DIR      every video in FOLDER, each in a folder of its own in DIR. Only what is new, or has changed, is made
- *   npx github:pxlshpr/Flick check DIR...          looks again at what was made: every piece there, whole, and sound and picture still together
+ *   npx github:pxlshpr/Flick film.mp4              makes film/, with index.json and what it names
+ *   npx github:pxlshpr/Flick films/ --out public   every video in films/, each in a folder of its own in public/.
+ *                                                  Only what is new, or has changed, is made
+ *   npx github:pxlshpr/Flick check public          looks again at what was made: every piece there, whole, and sound
+ *                                                  and picture still together
  *
  * From a script:
  *
@@ -58,8 +60,8 @@ const KEYS = 0.5; // seconds between whole pictures: what makes it follow a fing
 // too long for that
 const PART = 0.25;
 const VIDEOS = ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.3gp'];
-// A little picture: high enough for a strip of 60 points on a phone with three dots to a point, and never more dots than
-// this
+// A little picture: high enough for a strip of 60 points on a phone with three dots to a point, and never more dots
+// than this
 const STRIP_H = 180;
 const STRIP_SIZE = 26000;
 
@@ -157,7 +159,8 @@ async function look(src) {
   return { v, a, w, h, fps: ratio(v.avg_frame_rate), hdr: ['arib-std-b67', 'smpte2084'].includes(v.color_transfer) };
 }
 
-/** The sound can go in as it is: ordinary AAC that begins with the picture and has no holes. Otherwise it is made again. */
+/** The sound can go in as it is: ordinary AAC that begins with the picture and has no holes. Otherwise it is made
+ *  again. */
 async function soundIsFine(src, { v, a }) {
   if (a.codec_name !== 'aac' || a.profile !== 'LC' || ![1, 2].includes(+a.channels || 0)) return false;
   if ((+a.bit_rate || 0) > 200000) return false;
@@ -262,8 +265,8 @@ function inside(d, [a, b], ...kinds) {
   return [a, b];
 }
 
-/** Every track of an MP4: what it is, and its samples as { at, long, size, where, whole }, at and long in the track's own
- *  ticks. */
+/** Every track of an MP4: what it is, and its samples as { at, long, size, where, whole }, at and long in the track's
+ *  own ticks. */
 function tracks(file) {
   const d = fs.readFileSync(file),
     u32 = (p, i = 0) => d.readUInt32BE(p + 4 * i),
@@ -438,8 +441,8 @@ function opening(ts, w, h, seconds) {
   return Buffer.concat([box('ftyp', Buffer.from('iso6\0\0\0\0iso6iso5mp41')), box('moov', mvhd, mvex, ...traks)]);
 }
 
-/** One part of a piece. runs: { t: track, start: in its own ticks, samples: [{ long, size, where, whole }] }. The sound's
- *  bytes go first: then what has arrived of the pictures can be shown at once, before the rest is here. */
+/** One part of a piece. runs: { t: track, start: in its own ticks, samples: [{ long, size, where, whole }] }. The
+ *  sound's bytes go first: then what has arrived of the pictures can be shown at once, before the rest is here. */
 function part(number, runs) {
   const moof = at => {
     const trafs = runs.map(({ t, start, samples }) => {
@@ -558,7 +561,8 @@ async function pictures(file, out, index, { strip, first, gentle }) {
     await ffmpeg('-frames:v', '1', '-q:v', '4', ...clean, path.join(out, 'first.jpg'));
     index.first = 'first.jpg';
   }
-  // the picture in the middle of each stretch; the last one is given again where the video ends before the sheet is full
+  // the picture in the middle of each stretch; the last one is given again where the video ends before the sheet is
+  // full
   const sheet =
     `select='gte(t,(selected_n+0.5)*${(s / n).toFixed(5)})',scale=${wide}:${high}:flags=area,` +
     `tpad=stop_mode=clone:stop=${n},trim=end_frame=${n},tile=${across}x${down}`;
@@ -654,8 +658,8 @@ export async function make(src, out, options = {}) {
   }
 }
 
-/** What is wrong with a made video, in words; an empty list when all is well. Every picture and every bit of sound is read
- *  back from the pieces. */
+/** What is wrong with a made video, in words; an empty list when all is well. Every picture and every bit of sound is
+ *  read back from the pieces. */
 export async function check(out) {
   const index = made(out),
     wrong = [];

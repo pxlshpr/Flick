@@ -4,8 +4,8 @@
 //   import { Flick } from 'flick-video/react';
 //   <Flick src="/film/" moments={[{ at: 14, label: 'the candles' }]} onEnded={next} ref={player} />
 //
-// Everything it is given is written as attributes, so what a server renders is already the whole player. There is no JSX in
-// here, so nothing has to be built.
+// Everything it is given is written as attributes, so what a server renders is already the whole player. There is no
+// JSX in here, so nothing has to be built.
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import './flick.js';
 

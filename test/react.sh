@@ -73,7 +73,7 @@ const { webkit, chromium } = require(process.env.PLAYWRIGHT), bad = [], R = `Rea
   const s = await import(process.env.ROOT + '/test/serve.mjs');
   s.place('/app', process.env.WORK); s.place('/clips', process.env.MADE); s.place('/files', process.env.CLIPS || process.env.ROOT + '/test/clips');
   const port = await s.listen(0);
-  await Promise.all([['iphone', webkit], ['pixel', chromium]].map(async ([as, kind]) => {
+  await Promise.all([['iphone', webkit], ['pixel', chromium]].filter(([, kind]) => !process.env.ENGINES || process.env.ENGINES.includes(kind.name())).map(async ([as, kind]) => {
     const say = (ok, what, more) => { ok || bad.push(what); console.log(ok ? 'ok   ' : 'WRONG', as, `${R}: ${what}`, JSON.stringify(more)); };
     const b = await kind.launch(kind === chromium ? { args: ['--mute-audio'] } : {}), c = await b.newContext({ viewport: { width: 402, height: 780 }, isMobile: true, hasTouch: true }), p = await c.newPage(), wrong = [];
     p.on('pageerror', e => wrong.push(String(e))); p.on('console', m => ['error', 'warning'].includes(m.type()) && wrong.push(m.text()));

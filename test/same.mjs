@@ -1,6 +1,6 @@
-// The two makers, make/flick.mjs and make/flick.py, make the same: every file they write for the test's clips is compared,
-// byte for byte (index.json by what it says). With several threads the encoder itself makes a file a little different every
-// time, so here it works with one.
+// The two makers, make/flick.mjs and make/flick.py, make the same: every file they write for the test's clips is
+// compared, byte for byte (index.json by what it says). With several threads the encoder itself makes a file a little
+// different every time, so here it works with one.
 //   node test/same.mjs [CLIPS]
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -62,7 +62,11 @@ try {
       .readdirSync(clips)
       .filter(f => f.endsWith('.mp4'))
       .sort((a, b) => fs.statSync(path.join(clips, b)).size - fs.statSync(path.join(clips, a)).size)
-      .map(f => () => both(path.join(clips, f), f.slice(0, -4), [], {}));
+      .map(f => () => {
+        // the long one in small: it is the cutting that is compared, and one thread takes its time
+        const small = f === 'long.mp4';
+        return both(path.join(clips, f), f.slice(0, -4), small ? ['--side', '160'] : [], small ? { side: 160 } : {});
+      });
   jobs.push(() =>
     both(
       one,

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flick: moments</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 420px;
+        padding: 24px;
+        font: 17px/1.5 system-ui;
+        background: #fbf8f3;
+        color: #2b2320;
+      }
+      button.link {
+        font: inherit;
+        color: #0a7d5a;
+        background: none;
+        border: 0;
+        padding: 0;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      flick-video {
+        --flick-accent: #0a7d5a;
+        --flick-on-accent: #fff;
+        --flick-radius: 18px;
+      }
+    </style>
+    <script type="module" src="../flick.js"></script>
+  </head>
+  <body>
+    <h1>Moments</h1>
+    <p>
+      A folder made by <code>flick</code>, with names for three places. Words in the text can lead there too: look at
+      <button class="link" type="button" data-to="halfway">the middle</button>.
+    </p>
+
+    <flick-video src="/clips/tall/" moments="0:03 the beginning | 0:09.5 halfway | 0:15-0:17 nearly over"></flick-video>
+
+    <p id="now"></p>
+
+    <script>
+      const player = document.querySelector('flick-video');
+      document.querySelector('[data-to]').onclick = e => player.go(e.target.dataset.to);
+      player.addEventListener('flick-moment', e => {
+        document.querySelector('#now').textContent = `Now: ${e.detail.moment.label}`;
+      });
+    </script>
+  </body>
+</html>

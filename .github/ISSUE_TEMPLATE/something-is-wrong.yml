@@ -1,0 +1,28 @@
+name: Something is wrong
+description: It doesn't play, looks off, or does something it shouldn't
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where can it be seen?
+      description: A link to a page is worth more than anything else.
+  - type: input
+    id: phone
+    attributes:
+      label: Which phone or computer, and which browser?
+      placeholder: iPhone 15, iOS 27.1, Safari
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: Does the browser's console say anything?
+      description: Flick writes there why it can't play something.
+      render: text
