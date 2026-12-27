@@ -4,3 +4,5 @@ __pycache__/
 test/made/
 test/clips/
 examples/videos/
+package-lock.json
+*.tgz

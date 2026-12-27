@@ -1,6 +1,6 @@
 // What `node test/compare.cjs FILM --record DIR` has written down, made ready for the page for developers: which seconds of
 // the film came when, what was on the screen, and the screens themselves on two sheets of small pictures.
-//   node demo/recording.mjs DIR        writes demo/recording/recording.json, own.webp and flick.webp
+//   node demo/recording.mjs DIR        writes demo/recording/recording.json, own.jpg and flick.jpg
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,7 +39,21 @@ const ofFile = byte => {
 const { at, bytes } = trace.pieces,
   ofPiece = (n, byte) => at[n] + ((at[n + 1] ?? trace.seconds) - at[n]) * (byte / bytes[n]);
 
-/** What came, as strokes: [from ms, to ms, from second, to second]. */
+/** The corners of a line of points [ms, second]: whatever lies within `off` seconds of a straight stretch goes. */
+const corners = (list, off) => {
+  if (list.length < 3) return list;
+  const [a, z] = [list[0], list[list.length - 1]];
+  let worst = 0,
+    at = 0;
+  list.forEach(([ms, s], i) => {
+    const d = Math.abs(a[1] + ((z[1] - a[1]) * (ms - a[0])) / (z[0] - a[0] || 1) - s);
+    if (d > worst) [worst, at] = [d, i];
+  });
+  return worst <= off ? [a, z] : [...corners(list.slice(0, at + 1), off).slice(0, -1), ...corners(list.slice(at), off)];
+};
+const tidy = (list, off) => corners(list, off).map(([ms, s]) => [Math.round(ms), r3(s)]);
+
+/** What came, as strokes: each a line of points [ms, second], one for every request. */
 const strokes = (came, second) => {
   const all = [];
   for (const [ms, file, first, n] of came) {
@@ -47,25 +61,22 @@ const strokes = (came, second) => {
     const a = second(file, first),
       b = second(file, first + n);
     if (a == null) continue;
-    const s = all.slice(-4).find(s => Math.abs(s[3] - a) < 0.02 && ms - s[1] < 330);
-    if (s) [s[1], s[3]] = [ms, b];
-    else all.push([ms - 8, ms, a, b]);
+    const s = all.slice(-4).find(s => Math.abs(s[s.length - 1][1] - a) < 0.02 && ms - s[s.length - 1][0] < 330);
+    if (s) s.push([ms, b]);
+    else
+      all.push([
+        [ms - 8, a],
+        [ms, b],
+      ]);
   }
-  return all.map(s => [Math.round(s[0]), Math.round(s[1]), r3(s[2]), r3(s[3])]);
+  return all.map(s => tidy(s, 0.12));
 };
-/** Where the film stood on the screen: the ends of every straight stretch. */
-const stood = pictures => {
-  const list = pictures.filter(([ms]) => ms > 0 && ms <= LAST),
-    kept = [];
-  list.forEach((p, i) => {
-    const a = kept[kept.length - 1],
-      c = list[i + 1];
-    if (!a || !c) return kept.push(p);
-    const straight = a[1] + ((c[1] - a[1]) * (p[0] - a[0])) / (c[0] - a[0]);
-    if (Math.abs(straight - p[1]) > 0.06) kept.push(p);
-  });
-  return kept.map(([ms, s]) => [ms, r3(s)]);
-};
+/** Where the film stood on the screen. */
+const stood = pictures =>
+  tidy(
+    pictures.filter(([ms]) => ms > 0 && ms <= LAST),
+    0.06,
+  );
 
 const told = {
   seconds: trace.seconds,
@@ -110,12 +121,12 @@ for (const what of ['own', 'flick']) {
   );
   const across = Math.min(10, frames.length),
     down = Math.ceil(frames.length / across),
-    sheet = path.join(out, `${what}.webp`);
+    sheet = path.join(out, `${what}.jpg`);
   execFileSync(
     ffmpeg,
     ['-v', 'error', '-y', '-framerate', '1', '-i', path.join(work, '%04d.jpg')].concat(
       ['-vf', `crop=${crop.join(':')},scale=${W}:${H}:flags=lanczos,tile=${across}x${down}`, '-frames:v', '1'],
-      ['-c:v', 'libwebp', '-quality', '62', '-compression_level', '6', sheet],
+      ['-pix_fmt', 'yuvj420p', '-q:v', '7', sheet],
     ),
   );
   fs.rmSync(work, { recursive: true, force: true });

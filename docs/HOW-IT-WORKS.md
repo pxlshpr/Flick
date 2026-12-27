@@ -10,16 +10,18 @@ Give a `<video>` an address and the browser decides what to fetch. It is good at
 | --- | --- | --- |
 | 0 s | black | a soft picture of 0:12.9, from the strip |
 | 0.28 s | data for 0:07 arrives, where its last request had ended | data for 0:12 arrives, and nothing else |
-| 0.75 s | 0:07 to 0:08 is here. What it needs, from 0:11.7 on, comes in drips beside it | all of 0:12 to 0:13 is here |
-| 0.97 s | black | **it moves** |
-| 2.9 s | the first picture, standing still | it is at 0:14.8 |
+| 0.80 s | 0:07 to 0:08 is here. What it needs, from 0:11.7 on, comes in drips beside it | all of 0:12 to 0:13 is here |
+| 0.95 s | black | **it moves** |
+| 2.8 s | the first picture, standing still | it is at 0:14.8 |
 | 3.6 s | **it moves** | |
+
+(The same recording as a picture that runs: [pxlshpr.app/flick/developers](https://pxlshpr.app/flick/developers).)
 
 Four things are wrong there, and only one of them is speed:
 
 1. **Order.** Most of what the connection carried was not what somebody was waiting for.
 2. **Key frames.** A video can only be shown from a key frame on. Here the one before 0:12.9 was a second away; in what a phone or a messenger writes it can be ten.
-3. **Caution.** Safari begins only when it believes it can play to the end without a stop. From the start of the same film it takes 3 seconds, with the first second long there.
+3. **Caution.** Safari begins only when it believes it can play to the end without a stop. From the start of the same film it takes 3 seconds.
 4. **Silence.** Nothing on the screen says that a tap was heard.
 
 ## Pieces of a second

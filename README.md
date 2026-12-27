@@ -24,13 +24,15 @@ Flick is made for videos of 5 to 60 seconds, tall ones first (longer and wide on
 - **It fetches the second you asked for first**, then what follows. What has come stays in memory, so going back costs nothing.
 - **It always shows what it is doing.** Parts that haven't loaded are pale on the strip, a wait has its real percent, and a soft picture of the place it is going to is there from the first frame on.
 
-How long from the tap until the film moves, in seconds. The same film of 22 seconds at the same quality, on a connection of 4 Mbit/s that takes 0.25 s to answer; the middle of ten places in the film, and the worst in brackets:
+How long from the tap until the film moves, in seconds. The same film of 22 seconds at the same quality, on a connection of 4 Mbit/s that takes 0.25 s to answer; the middle of ten tries, and the slowest in brackets:
 
 | | Safari's own player | Flick in Safari | Chrome's own player | Flick in Chrome |
 | --- | --- | --- | --- | --- |
-| Play from the start | 3.0 | **0.14** | 0.09 | **0.07** |
-| The first tap is on a moment | 3.6 (4.5) | **0.85** (1.1) | 1.3 (2.6) | **0.71** (1.0) |
-| Jump to a part that hasn't loaded | 1.9 (3.6) | **0.77** (1.0) | 1.3 (2.6) | **0.75** (1.0) |
+| Play from the start | 3.0 | **0.15** | 0.08 | **0.07** |
+| The first tap is on a moment | 3.6 (4.5) | **0.83** (1.1) | 1.3 (2.6) | **0.72** (1.0) |
+| Jump to a part that hasn't loaded | 1.9 (3.6) | **0.77** (1.0) | 1.3 (2.6) | **0.73** (1.0) |
+
+The heavier the film, the more it gains. Chrome's own player starts just as quickly, and in a lighter film (0.8 Mbit/s instead of 1.2) it jumped just as quickly too. Safari's took three seconds to start with either.
 
 Measured with [`test/compare.cjs`](test/compare.cjs) in both browsers' engines on a Mac. Run it with a film of your own: `node test/compare.cjs film.mp4`.
 

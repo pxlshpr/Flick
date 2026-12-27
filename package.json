@@ -76,7 +76,7 @@
     }
   },
   "scripts": {
-    "try": "node test/serve.mjs --at /=. --at /clips=test/made",
+    "try": "node test/serve.mjs --at /=. --at /clips=test/made --at /files=test/clips",
     "test": "node test/all.mjs",
     "test:quick": "node test/all.mjs quick",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,mts,json,yml}\""

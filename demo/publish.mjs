@@ -1,5 +1,5 @@
-// Puts the demo page into a website, as a folder of plain files: the player and the page's script packed into one,
-// the list of films in it, and nothing that belongs at home.
+// Puts the demo and the page for developers into a website, as a folder of plain files: the player and each page's
+// script packed into one, the list of films in it, llms.txt beside them, and nothing that belongs at home.
 //
 //   node demo/publish.mjs FILMS SITE https://the.address/flick
 //
@@ -72,7 +72,7 @@ const js = pack('page.js', ['--bundle', '--format=esm', '--target=es2021,safari1
   name = `page-${mark(js)}.js`;
 const say = {
   title: 'Flick, a player for short videos',
-  words: `Starts at once, jumps at once. Drag the strip and the picture follows your finger. By ${/<footer>.*<a [^>]*>([^<]+)<\/a>/.exec(page)[1]}.`,
+  words: `Starts at once, jumps at once. Drag the strip and the picture follows your finger. By ${/<footer>.*?<a [^>]*>([^<]+)<\/a>/.exec(page)[1]}.`,
 };
 const card = path.join(films, 'card.jpg'),
   cardName = fs.existsSync(card) && `card-${mark(fs.readFileSync(card))}.jpg`;
@@ -90,6 +90,37 @@ put('index.html', html);
 put(name, js);
 for (const f of ['icon-180.png', 'icon-512.png', 'manifest.json']) put(f, fs.readFileSync(path.join(here, f)));
 if (cardName) put(cardName, fs.readFileSync(card));
+
+/* the page for developers, at .../developers: its script packed the same way, its font and its recording beside it */
+{
+  const source = fs.readFileSync(path.join(here, 'developers.html'), 'utf8');
+  fs.writeFileSync(
+    path.join(work, 'developers.js'),
+    fs
+      .readFileSync(path.join(here, 'developers.js'), 'utf8')
+      .replace("'../flick.js'", JSON.stringify(path.join(here, '../flick.js')))
+      .replace("'./recording/recording.json'", JSON.stringify(path.join(here, 'recording/recording.json'))),
+  );
+  fs.writeFileSync(path.join(work, 'developers.css'), /<style>([\s\S]*?)<\/style>/.exec(source)[1]);
+  const js = pack('developers.js', ['--bundle', '--format=esm', '--target=es2021,safari15,chrome100']),
+    css = pack('developers.css', ['--target=safari15,chrome100']).trim(),
+    name = `page-${mark(js)}.js`,
+    meta = (k, v) => `<meta property="og:${k}" content="${v}">`,
+    [, words] = /<meta name="description" content="([^"]+)">/.exec(source);
+  let html = source.replace(/<!--[\s\S]*?-->\s*/g, '');
+  html = swap(html, /<style>[\s\S]*?<\/style>/.exec(html)[0], `<style>${css}</style>`);
+  html = swap(html, '<script type="module" src="developers.js">', `<script type="module" src="${name}">`);
+  html = swap(
+    html,
+    '<link rel="icon"',
+    `<base href="/${folder}/"><link rel="canonical" href="${address}/developers">${meta('type', 'website')}${meta('url', `${address}/developers`)}${meta('title', 'Flick for developers')}${meta('description', words)}${cardName ? `${meta('image', `${address}/${cardName}`)}${meta('image:width', 1200)}${meta('image:height', 630)}<meta name="twitter:card" content="summary_large_image">` : ''}<link rel="preload" as="font" type="font/woff2" href="fonts/recursive.woff2" crossorigin><link rel="modulepreload" href="${name}">\n<link rel="icon"`,
+  );
+  put('developers/index.html', html);
+  put(name, js);
+  for (const f of ['fonts/recursive.woff2', 'fonts/OFL.txt', 'recording/own.jpg', 'recording/flick.jpg'])
+    put(f, fs.readFileSync(path.join(here, f)));
+  put('llms.txt', fs.readFileSync(path.join(here, '../llms.txt')));
+}
 for (const f of list)
   for (const n of fs.readdirSync(path.join(films, f.name)))
     if (!n.startsWith('.')) put(`clips/${f.name}/${n}`, fs.readFileSync(path.join(films, f.name, n)));

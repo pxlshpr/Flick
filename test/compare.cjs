@@ -136,6 +136,7 @@ const epoch = p => p.evaluate(() => performance.timeOrigin + performance.now());
             pictures = await p.evaluate(() => shown);
           return {
             ms: there - t,
+            picture,
             came: came.map(x => ({ ...x, at: x.at - t })),
             pictures: pictures.map(([at, m]) => [at - t, m]),
           };
