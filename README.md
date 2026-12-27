@@ -1,5 +1,7 @@
 # Flick
 
+[![tests](https://github.com/pxlshpr/Flick/actions/workflows/test.yml/badge.svg)](https://github.com/pxlshpr/Flick/actions/workflows/test.yml) [![MIT license](https://img.shields.io/badge/license-MIT-d6235f)](LICENSE)
+
 A web player for short videos. They start at once, jump at once, and you move them with a strip of little pictures from the film.
 
 ```html
