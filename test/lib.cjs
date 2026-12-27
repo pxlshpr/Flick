@@ -130,8 +130,14 @@ const say = (as, ok, what, more = '') => {
 const done = () => {
   server && server.shut();
   const bad = report.filter(x => x === false).length;
-  console.log(bad ? `${bad} wrong` : `all ${report.filter(x => x).length} well`);
-  process.exitCode = bad ? 1 : 0;
+  console.log(
+    bad
+      ? `${bad} wrong`
+      : report.length
+        ? `all ${report.filter(x => x).length} well`
+        : 'nothing was tested: no test is called that',
+  );
+  process.exitCode = bad || !report.length ? 1 : 0;
 };
 module.exports = {
   has,
