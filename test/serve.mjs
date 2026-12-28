@@ -49,13 +49,17 @@ class Line {
     this.state = 'mend';
     this.waiting = [];
   }
-  async room(bytes) {
-    // resolves when these bytes would have arrived at the other end
-    while (this.state === 'cut') await new Promise(r => this.waiting.push(r));
+  async room(bytes, after = performance.now()) {
+    // Resolves when these bytes would have arrived at the other end, with that time: what follows them starts from
+    // there. From when this computer got round to it, a busy one would make every line slower than its name.
+    while (this.state === 'cut') {
+      await new Promise(r => this.waiting.push(r));
+      after = performance.now();
+    }
     const now = performance.now(),
-      start = Math.max(now, this.free);
-    this.free = start + (bytes / this.rate) * 1000;
-    if (this.free - now > 2) await wait(this.free - now);
+      there = (this.free = Math.max(after, now - 200, this.free) + (bytes / this.rate) * 1000);
+    if (there - now > 2) await wait(there - now);
+    return there;
   }
   set(state) {
     const [, what, n] = /^(speed|lumps)-(\d+)$/.exec(state) || [];
@@ -184,13 +188,14 @@ const server = http.createServer(async (q, a) => {
   });
   if (q.method === 'HEAD' || from > to) return a.end();
   const held = [];
-  let due = null; // what has come over a line that hands things over in lumps
+  let due = null, // what has come over a line that hands things over in lumps
+    there; // when the last of it had arrived
   const body = fs.createReadStream(file, { start: from, end: to, highWaterMark: line ? 4096 : 65536 });
   try {
     for await (const part of body) {
       if (gone) break;
       if (line) {
-        await line.room(part.length);
+        there = await line.room(part.length, there);
         if (line.state === 'lose') return q.socket.destroy();
       }
       if (watched) {

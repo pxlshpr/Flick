@@ -163,14 +163,15 @@ function glowing() { until = performance.now() + 900; if (!going) going = reques
 els.forEach(v => { const first = v.shadowRoot.querySelector('.frame > img'); first.addEventListener('load', glowing); });
 
 /* ----- a slow line, to show what it does while it waits: the pieces come as if from far away ----- */
-const pipe = { slow: false, free: 0, rate: 0, reply: 320 };
+const pipe = { slow: false, free: 0, rate: 0, reply: 600 };
 FlickVideo.line.fetch = async (url, how = {}) => {
-  const r = await fetch(url, how); if (!pipe.slow || !r.ok || !/\.m4s/.test(url)) return r;
-  const all = new Uint8Array(await r.arrayBuffer()); let sent = 0;
+  const asked = performance.now(), r = await fetch(url, how); if (!pipe.slow || !r.ok || !/\.m4s/.test(url)) return r;
+  const all = new Uint8Array(await r.arrayBuffer()); let sent = 0, due = Math.max(performance.now(), asked + pipe.reply);
+  await wait(due - performance.now()); if (how.signal && how.signal.aborted) throw how.signal.reason;       // the answer itself comes from far away, too: the player learns from it when to ask for the next piece
   return new Response(new ReadableStream({
     async pull(c) {
-      if (!sent) await wait(pipe.reply);
-      const n = Math.min(7000, all.length - sent), start = Math.max(performance.now(), pipe.free); pipe.free = start + n / pipe.rate; await wait(pipe.free - performance.now());
+      // by the clock, not by when the phone gets round to it: on a real line the bytes come while it is busy, too
+      const n = Math.min(7000, all.length - sent); due = pipe.free = Math.max(due, pipe.free) + n / pipe.rate; if (due > performance.now()) await wait(due - performance.now());
       if (how.signal && how.signal.aborted) return c.error(how.signal.reason);
       c.enqueue(all.subarray(sent, sent += n)); if (sent >= all.length) c.close();
     } }, { highWaterMark: 0 }));
