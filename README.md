@@ -26,7 +26,7 @@ Flick is made for videos of 5 to 60 seconds, tall ones first (longer and wide on
 - **It fetches the second you asked for first**, then what follows. What has come stays in memory, so going back costs nothing.
 - **It always shows what it is doing.** Parts that haven't loaded are pale on the strip, a wait has its real percent, and a soft picture of the place it is going to is there from the first frame on.
 
-How long from the tap until the film moves, in seconds. The same film of 22 seconds at the same quality, on a connection of 4 Mbit/s that takes 0.25 s to answer; the middle of ten tries, and the slowest in brackets:
+How long from the tap until the film moves, in seconds. The same film of 22 seconds at the same quality, on a connection of 3.6 Mbit/s that takes 0.25 s to answer; the middle of ten tries, and the slowest in brackets:
 
 | | Safari's own player | Flick in Safari | Chrome's own player | Flick in Chrome |
 | --- | --- | --- | --- | --- |

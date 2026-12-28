@@ -4,7 +4,7 @@ What makes a jump slow in an ordinary player, what Flick does instead, and what 
 
 ## The problem
 
-Give a `<video>` an address and the browser decides what to fetch. It is good at films of an hour. Tap a moment in the middle of a short one, on a connection that isn't fast, and this happens. It is a recording from Safari's engine, on 4 Mbit/s with 0.25 s before each answer; the tap goes to 0:12.9 of 22 seconds:
+Give a `<video>` an address and the browser decides what to fetch. It is good at films of an hour. Tap a moment in the middle of a short one, on a connection that isn't fast, and this happens. It is a recording from Safari's engine, on 3.6 Mbit/s with 0.25 s before each answer; the tap goes to 0:12.9 of 22 seconds:
 
 | After the tap | The browser's own player | Flick |
 | --- | --- | --- |

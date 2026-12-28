@@ -106,14 +106,19 @@ Promise.all(
       await tap(1, '.big');
       const u = await until(() => els[1].state === 'play');
       await wait(700);
+      await p.evaluate(() => {
+        window.told = new Set();
+        window.listens = setInterval(() => told.add(els[1].facts().says || ''), 30);
+      });
       await tap(1, '.moment', 2);
       await wait(620);
       await shot('8-waits');
-      const f = await p.evaluate(() => els[1].facts());
       const j = await until(() => els[1].state === 'play');
+      const told = await p.evaluate(() => (clearInterval(listens), [...window.told].filter(Boolean)));
       await wait(500);
       await shot('9-there');
-      say(as, u != null && j != null, 'and it plays and jumps on it', { begins: u, said: f.says, jumped: j });
+      say(as, u != null && j != null, 'and it plays and jumps on it', { begins: u, jumped: j });
+      say(as, told.filter(x => /\d+\s?%/.test(x)).length > 1, 'and says how much of it has come', told.slice(0, 8));
       await wait(5000);
       const w = await p.evaluate(() => els[1].facts());
       say(as, w.state === 'play' || w.state === 'end', 'and goes on without a stop', [w.state, w.at]);
