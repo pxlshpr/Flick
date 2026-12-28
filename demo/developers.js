@@ -323,3 +323,14 @@ for (const b of $$('.copy')) {
     setTimeout(() => (b.textContent = words), 1800);
   });
 }
+
+/* ----- an extension that darkens every page: when plain white is no longer white, the page takes its own dark colours ----- */
+const night = matchMedia('(prefers-color-scheme: dark)'),
+  white = add(document.body, 'i', { className: 'white' }),
+  look = () => {
+    const [r = 255, g = 255, b = 255] = (getComputedStyle(white).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+    document.documentElement.classList.toggle('dark', night.matches || r + g + b < 384);
+  };
+look();
+night.addEventListener('change', look);
+for (const ms of [100, 500, 1500, 4000]) setTimeout(look, ms);

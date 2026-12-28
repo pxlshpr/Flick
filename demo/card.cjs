@@ -71,21 +71,29 @@ let who = '';
           const r = els[at0].shadowRoot.querySelector(q).getBoundingClientRect();
           return { l: r.left, w: r.width, y: r.top + r.height / 2 };
         }, q);
-      who ||= await p.evaluate(() => document.querySelector('footer a').textContent);
+      who ||= await p.evaluate(() => document.querySelector('footer p a').textContent);
       await act(p, spot);
       shots[film] = 'data:image/png;base64,' + (await p.screenshot()).toString('base64');
     }),
   );
   const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'icon-512.png')).toString('base64');
-  const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  const font = f =>
+      `url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, 'fonts', f)).toString('base64')})`,
+    edge = /--edge: (url\([^)]+\))/.exec(fs.readFileSync(path.join(__dirname, 'developers.html'), 'utf8'))[1],
+    logo = await fetch(new URL('/ship/ship.svg', at)).then(
+      r => (r.ok ? r.text() : ''),
+      () => '',
+    ), // the site's own, if it is there
+    p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await p.setContent(`<!doctype html><style>
-    body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0c0a0f; color: #f7f4fa; font: 700 30px/1.25 ui-rounded, "SF Pro Rounded", system-ui; position: relative }
-    .glow { position: absolute; inset: -120px; display: flex; filter: blur(80px) saturate(1.5) brightness(.55) } .glow img { flex: 1; min-width: 0; object-fit: cover; height: 100% }
-    .words { position: absolute; left: 64px; top: 170px; width: 420px } .words img { width: 84px; border-radius: 20px; display: block; margin-bottom: 22px } h1 { font-size: 78px; line-height: 1; margin: 0 0 16px; letter-spacing: -.02em } p { margin: 0; font-weight: 600; font-size: 29px; color: #e6e0ec } p + p { margin-top: 22px; font-size: 23px; color: #c9c1d3 }
+    @font-face { font-family: Handjet; src: ${font('handjet.woff2')}; font-weight: 100 900 } @font-face { font-family: "Space Grotesk"; src: ${font('space-grotesk.woff2')}; font-weight: 300 700 }
+    body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #8fd14f; color: #1f1235; font: 500 34px/1.25 "Space Grotesk"; position: relative }
+    .low { position: absolute; inset: auto 0 0; height: 104px; background: #1f1235 } .low::before { content: ""; position: absolute; left: 0; right: 0; top: -47px; height: 48px; background: inherit; image-rendering: pixelated; -webkit-mask: ${edge} 0 100% / 32px 48px repeat-x }
+    .words { position: absolute; left: 60px; top: 62px } .words > img { width: 104px; border-radius: 24px; display: block } h1, .by { font-family: Handjet; font-weight: 620; font-variation-settings: "ELSH" 2 } h1 { font-size: 190px; line-height: .8; margin: 34px 0 22px } p { margin: 0 }
+    .by { position: absolute; left: 60px; bottom: 26px; display: flex; align-items: center; gap: 16px; color: #f3eeff; font-size: 36px } .by svg { width: 52px; height: 55px }
     .phones { position: absolute; right: -8px; top: 0; bottom: 0; width: 740px; perspective: 1500px }
-    .phone { position: absolute; width: 268px; border-radius: 40px; overflow: hidden; box-shadow: 0 40px 90px rgb(0 0 0 / .6), 0 0 0 7px #17131c, 0 0 0 8.500px #4a4452 } .phone img { width: 100%; display: block }
-  </style><div class="glow"><img src="${shots.sea}"><img src="${shots.berry}"><img src="${shots.cafe}"></div>
-  <div class="words"><img src="${icon}"><h1>Flick</h1><p>A player for<br>short videos</p><p>by ${who}</p></div>
+    .phone { position: absolute; width: 268px; border-radius: 40px; overflow: hidden; box-shadow: 0 30px 60px rgb(31 18 53 / .45), 0 0 0 8px #1f1235 } .phone img { width: 100%; display: block }
+  </style><div class="low"></div><div class="words"><img src="${icon}"><h1>Flick</h1><p>A player for<br>short videos</p></div><div class="by">${logo}<span>${who}</span></div>
   <div class="phones"><div class="phone" style="left:10px; top:96px; transform: rotateY(17deg) scale(.92)"><img src="${shots.cafe}"></div><div class="phone" style="right:22px; top:96px; transform: rotateY(-17deg) scale(.92)"><img src="${shots.sea}"></div><div class="phone" style="left:234px; top:28px"><img src="${shots.berry}"></div></div>`);
   await wait(500);
   await p.screenshot({ path: out, type: 'jpeg', quality: 86 });

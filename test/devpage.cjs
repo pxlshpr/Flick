@@ -51,7 +51,7 @@ Promise.all(
     check(
       as,
       'its font is there',
-      await p.evaluate(() => document.fonts.load('800 40px Recursive').then(f => f.length > 0)),
+      await p.evaluate(() => document.fonts.load('800 40px Handjet').then(f => f.length > 0)),
     );
 
     /* the player, in it */

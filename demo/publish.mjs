@@ -18,9 +18,9 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)),
   [films, site, address] = process.argv.slice(2),
   [, host, folder] = /^https:\/\/([^/]+)\/([a-z0-9-]+)$/.exec(address || '') || [];
-if (!films || !folder || !fs.existsSync(path.join(site, 'index.html'))) {
+if (!films || !folder || !['index.html', 'package.json'].some(f => fs.existsSync(path.join(site || '', f)))) {
   console.error(
-    'publish.mjs FILMS SITE https://the.address/folder   (SITE is the folder of a website, with its index.html)',
+    'publish.mjs FILMS SITE https://the.address/folder   (SITE is the folder of a website, or of what makes one)',
   );
   process.exit(2);
 }
@@ -113,11 +113,13 @@ if (cardName) put(cardName, fs.readFileSync(card));
   html = swap(
     html,
     '<link rel="icon"',
-    `<base href="/${folder}/"><link rel="canonical" href="${address}/developers">${meta('type', 'website')}${meta('url', `${address}/developers`)}${meta('title', 'Flick for developers')}${meta('description', words)}${cardName ? `${meta('image', `${address}/${cardName}`)}${meta('image:width', 1200)}${meta('image:height', 630)}<meta name="twitter:card" content="summary_large_image">` : ''}<link rel="preload" as="font" type="font/woff2" href="fonts/recursive.woff2" crossorigin><link rel="modulepreload" href="${name}">\n<link rel="icon"`,
+    `<base href="/${folder}/"><link rel="canonical" href="${address}/developers">${meta('type', 'website')}${meta('url', `${address}/developers`)}${meta('title', 'Flick for developers')}${meta('description', words)}${cardName ? `${meta('image', `${address}/${cardName}`)}${meta('image:width', 1200)}${meta('image:height', 630)}<meta name="twitter:card" content="summary_large_image">` : ''}<link rel="modulepreload" href="${name}">\n<link rel="icon"`,
   );
   put('developers/index.html', html);
   put(name, js);
-  for (const f of ['fonts/recursive.woff2', 'fonts/OFL.txt', 'recording/own.jpg', 'recording/flick.jpg'])
+  for (const f of ['handjet.woff2', 'space-grotesk.woff2', 'jetbrains-mono.woff2', 'OFL.txt']
+    .map(f => `fonts/${f}`)
+    .concat('recording/own.jpg', 'recording/flick.jpg'))
     put(f, fs.readFileSync(path.join(here, f)));
   put('llms.txt', fs.readFileSync(path.join(here, '../llms.txt')));
 }
@@ -147,13 +149,15 @@ const extra = path.join(films, '../private-words.txt'),
 const repo = /github\.com\/([\w-]+\/[\w-]+)/ // the repository's own address may be there as well
   .exec(fs.readFileSync(path.join(here, '../package.json'), 'utf8'))[1]
   .toLowerCase();
+const called = host.replace(/\..*$/, ''), // and the site's own name, in the corner that leads home
+  mine = [host, repo, `>${called}<`, `"${called}, home"`];
 const all = fs
     .readdirSync(to, { recursive: true, withFileTypes: true })
     .filter(e => e.isFile())
     .map(e => path.join(e.parentPath, e.name)),
   found = [];
 for (const f of all) {
-  const text = fs.readFileSync(f).toString('latin1').toLowerCase().replaceAll(host, '').replaceAll(repo, '');
+  const text = mine.reduce((t, x) => t.replaceAll(x, ''), fs.readFileSync(f).toString('latin1').toLowerCase());
   for (const w of never) if (text.includes(w.toLowerCase())) found.push(`${path.relative(to, f)}: ${w}`);
 }
 if (found.length) {

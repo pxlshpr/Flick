@@ -23,7 +23,7 @@ FILMS = [
     ('sea', 'A day by the sea', '#5cc8ee', '#04222e', 24,
      [('fishing', 2.54, 3.46), ('fishing', 3.55, 5.46), ('fishing', 5.55, 7.6), ('fishing', 9.5, 11.4), ('fishing', 11.47, 13.4), ('waves', 9.6, 12.4), ('waves', 17.2, 23.9), ('sunset', 1.0, 5.0)],
      [(2, 0, 'getting ready'), (4, 0, 'a bite'), (6, 0, 'the big wave'), (7, 0, 'pink sky')]),
-    ('cafe', 'At the café', '#ff8a70', '#3b0d04', 24, [('cafe', 4.62, 18.6)], [(0, 2.88, 'that laugh'), (0, 5.8, 'a quiet minute'), (0, 8.28, 'the swirl'), (0, 11.13, 'first spoon')]),
+    ('cafe', 'Coffee break', '#ff8a70', '#3b0d04', 24, [('cafe', 4.62, 18.6)], [(0, 2.88, 'that laugh'), (0, 5.8, 'a quiet minute'), (0, 8.28, 'the swirl'), (0, 11.13, 'first spoon')]),
     ('train', 'The blue train', '#ffc93c', '#2c2000', 30, [('arrives', 1.6, 9.6), ('leaves', 4.6, 12.6)], [(0, 1.9, 'here it comes'), (1, 0, 'off again'), (1, 4.4, 'and gone')]),
 ]
 SIZE = dict(side=864, crf=27)                                        # 1.4 to 2.3 Mbit/s: on a phone hard to tell from 1080, at less than half of what that costs
